@@ -139,7 +139,8 @@
       align-items: center;
     }
 
-    input[type="text"] {
+    input[type="text"],
+    input[type="tel"] {
       width: 100%;
       border: 1px solid #5b4aa5;
       background: #100d22;
@@ -149,7 +150,8 @@
       outline: none;
     }
 
-    input[type="text"]:focus {
+    input[type="text"]:focus,
+    input[type="tel"]:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px rgba(255, 79, 216, 0.22);
     }
@@ -397,7 +399,8 @@
       font-weight: 600;
     }
 
-    .invite input[type="text"] {
+    .invite input[type="text"],
+    .invite input[type="tel"] {
       margin-top: 6px;
     }
 
@@ -642,7 +645,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.12.0</footer>
+    <footer class="version">v1.12.1</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -673,7 +676,6 @@
       <p id="join-status" class="status"></p>
       <div class="invite-actions">
         <button id="join-cancel" class="btn btn-ghost" type="button">Cancelar</button>
-        <button id="join-download" class="btn btn-ghost" type="button" disabled>Baixar chave</button>
         <button id="join-register" class="btn btn-primary" type="button" disabled>Criar cadastro</button>
       </div>
     </div>
@@ -756,7 +758,6 @@
       joinStatus: document.getElementById("join-status"),
       joinCancel: document.getElementById("join-cancel"),
       joinRegister: document.getElementById("join-register"),
-      joinDownload: document.getElementById("join-download"),
       logout: document.getElementById("logout"),
       editDialog: document.getElementById("edit-dialog"),
       editName: document.getElementById("edit-name"),
@@ -1208,11 +1209,10 @@
       } else if (registeredPerson) {
         elements.joinKey.textContent = "Este número já tem cadastro aguardando ativação. Carregue sua chave de acesso na tela inicial.";
       } else if (phoneValid) {
-        elements.joinKey.innerHTML = "Baixe sua chave de acesso e guarde o arquivo. Ao criar o cadastro, ele fica aguardando ativação de um admin e sua chave já fica salva neste navegador.";
+        elements.joinKey.innerHTML = "Ao criar o cadastro, sua chave de acesso é baixada automaticamente e já fica salva neste navegador. O cadastro fica aguardando ativação de um admin.";
       }
 
       state.joinAccessKey = accessKey;
-      elements.joinDownload.disabled = !accessKey;
       elements.joinRegister.disabled = !accessKey || !elements.joinName.value.trim();
     }
 
@@ -1243,13 +1243,14 @@
           }
           throw new Error("Não foi possível criar o cadastro. Tente de novo.");
         }
+        downloadKeyFile(state.joinAccessKey);
         state.savedKey = state.joinAccessKey;
         localStorage.setItem(AUTH_KEY_KEY, state.savedKey);
         sessionStorage.removeItem(LOGGED_OUT_KEY);
         elements.joinDialog.close();
         await loadData();
         setPendingWarning(true);
-        showAuthStatus("Cadastro criado e aguardando ativação de um admin. Sua chave já está salva neste navegador.", false);
+        showAuthStatus("Cadastro criado e aguardando ativação de um admin. Sua chave foi baixada e já está salva neste navegador.", false);
         renderAdminsBox(state.savedKey);
       } catch (error) {
         elements.joinStatus.textContent = error.message;
@@ -1511,11 +1512,6 @@
         event.preventDefault();
         elements.keyDrop.classList.remove("dragging");
         loadKeyFile(event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]);
-      });
-      elements.joinDownload.addEventListener("click", function () {
-        if (state.joinAccessKey) {
-          downloadKeyFile(state.joinAccessKey);
-        }
       });
     }
 
