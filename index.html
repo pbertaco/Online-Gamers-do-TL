@@ -156,22 +156,6 @@
       font-size: 1.08rem;
     }
 
-    .number {
-      margin: 4px 0 0;
-      color: var(--muted);
-      font-size: 0.86rem;
-    }
-
-    .number a {
-      color: var(--ok);
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .number a:hover {
-      text-decoration: underline;
-    }
-
     .games {
       margin: 10px 0 0;
       padding: 0;
@@ -185,8 +169,130 @@
       border: 1px solid #7e67cc;
       border-radius: 999px;
       padding: 6px 10px;
+      font: inherit;
       font-size: 0.82rem;
+      color: var(--text);
       background: rgba(127, 123, 255, 0.18);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      background: rgba(255, 79, 216, 0.18);
+      transform: translateY(-1px);
+    }
+
+    .chip:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .chip-static {
+      cursor: default;
+    }
+
+    .chip-static:hover {
+      border-color: #7e67cc;
+      background: rgba(127, 123, 255, 0.18);
+      transform: none;
+    }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .invite {
+      border: 1px solid #6f5eb0;
+      border-radius: 20px;
+      background: linear-gradient(160deg, #241a4d, #150f2e);
+      color: var(--text);
+      width: min(440px, calc(100vw - 32px));
+      padding: 0;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    }
+
+    .invite::backdrop {
+      background: rgba(2, 1, 8, 0.65);
+      backdrop-filter: blur(4px);
+    }
+
+    .invite[open] {
+      animation: invite-pop 0.18s ease;
+    }
+
+    @keyframes invite-pop {
+      from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    .invite-body {
+      padding: 22px;
+    }
+
+    .invite-kicker {
+      margin: 0;
+      color: var(--accent);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .invite-title {
+      margin: 6px 0 0;
+      font-size: 1.35rem;
+    }
+
+    .invite-subtitle {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .invite textarea {
+      width: 100%;
+      margin-top: 16px;
+      border: 1px solid #5b4aa5;
+      border-radius: 12px;
+      background: #100d22;
+      color: var(--text);
+      padding: 12px;
+      font: inherit;
+      resize: vertical;
+      outline: none;
+    }
+
+    .invite textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 79, 216, 0.22);
+    }
+
+    .invite-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      border-color: transparent;
+      background: linear-gradient(135deg, #25d366, #128c7e);
+      color: #04150d;
+      text-decoration: none;
     }
 
     .status {
@@ -250,13 +356,27 @@
       <div class="filters">
         <input id="filter-input" type="text" placeholder="Filtrar por pessoa ou jogo..." autocomplete="off" />
       </div>
+      <p class="hint">Toque em um jogo para enviar um convite no WhatsApp.</p>
       <div id="stats" class="stats"></div>
       <p id="status" class="status"></p>
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.0.0</footer>
+    <footer class="version">v1.1.0</footer>
   </main>
+
+  <dialog id="invite-dialog" class="invite">
+    <div class="invite-body">
+      <p class="invite-kicker">Convite</p>
+      <h2 id="invite-title" class="invite-title"></h2>
+      <p id="invite-subtitle" class="invite-subtitle"></p>
+      <textarea id="invite-text" rows="3" aria-label="Mensagem de convite"></textarea>
+      <div class="invite-actions">
+        <button id="invite-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+        <a id="invite-send" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
+      </div>
+    </div>
+  </dialog>
 
 
   <script>
@@ -266,6 +386,7 @@
     const state = {
       allPeople: [],
       authenticatedKey: null,
+      inviteNumber: "",
     };
 
     const elements = {
@@ -278,6 +399,12 @@
       appPanel: document.getElementById("app-panel"),
       keyInput: document.getElementById("key-input"),
       login: document.getElementById("login"),
+      inviteDialog: document.getElementById("invite-dialog"),
+      inviteTitle: document.getElementById("invite-title"),
+      inviteSubtitle: document.getElementById("invite-subtitle"),
+      inviteText: document.getElementById("invite-text"),
+      inviteCancel: document.getElementById("invite-cancel"),
+      inviteSend: document.getElementById("invite-send"),
     };
 
     function showStatus(message, isError) {
@@ -424,16 +551,32 @@
       });
     }
 
-    function createGameChips(games) {
-      if (!games.length) {
-        return '<li class="chip">Sem jogos informados</li>';
+    function createGameChips(person) {
+      if (!person.jogos.length) {
+        return '<li class="chip chip-static">Sem jogos informados</li>';
       }
 
-      return games
-        .map(function (game) {
-          return '<li class="chip">' + escapeHtml(game) + "</li>";
+      return person.jogos
+        .map(function (game, index) {
+          return '<li><button class="chip" type="button" data-person-id="' + person.id + '" data-game-index="' + index + '">' + escapeHtml(game) + "</button></li>";
         })
         .join("");
+    }
+
+    function updateInviteLink() {
+      elements.inviteSend.href = "https://wa.me/" + state.inviteNumber + "?text=" + encodeURIComponent(elements.inviteText.value.trim());
+    }
+
+    function openInvite(person, game) {
+      const firstName = person.nome.split(" ")[0];
+      state.inviteNumber = person.numeroNormalizado;
+      elements.inviteTitle.textContent = game;
+      elements.inviteSubtitle.textContent = "Convidar " + person.nome + " para jogar";
+      elements.inviteText.value = "Oi, " + firstName + "! Bora jogar " + game + "?";
+      updateInviteLink();
+      elements.inviteDialog.showModal();
+      elements.inviteText.focus();
+      elements.inviteText.select();
     }
 
     function escapeHtml(text) {
@@ -468,8 +611,7 @@
           return [
             '<article class="card">',
             '<h3 class="name">' + escapeHtml(person.nome) + "</h3>",
-person.numeroNormalizado ? '<p class="number"><a href="https://wa.me/' + person.numeroNormalizado + '" target="_blank" rel="noopener noreferrer">WhatsApp</a></p>' : "",
-            '<ul class="games">' + createGameChips(person.jogos) + "</ul>",
+            '<ul class="games">' + createGameChips(person) + "</ul>",
             "</article>",
           ].join("");
         })
@@ -478,6 +620,30 @@ person.numeroNormalizado ? '<p class="number"><a href="https://wa.me/' + person.
 
     function wireEvents() {
       elements.filterInput.addEventListener("input", render);
+      elements.results.addEventListener("click", function (event) {
+        const chip = event.target.closest ? event.target.closest("[data-game-index]") : null;
+        if (!chip) {
+          return;
+        }
+        const person = state.allPeople.find(function (item) {
+          return item.id === Number(chip.dataset.personId);
+        });
+        if (person && person.numeroNormalizado) {
+          openInvite(person, person.jogos[Number(chip.dataset.gameIndex)]);
+        }
+      });
+      elements.inviteText.addEventListener("input", updateInviteLink);
+      elements.inviteCancel.addEventListener("click", function () {
+        elements.inviteDialog.close();
+      });
+      elements.inviteSend.addEventListener("click", function () {
+        elements.inviteDialog.close();
+      });
+      elements.inviteDialog.addEventListener("click", function (event) {
+        if (event.target === elements.inviteDialog) {
+          elements.inviteDialog.close();
+        }
+      });
       elements.login.addEventListener("click", function () {
         tryLogin();
       });
