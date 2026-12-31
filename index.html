@@ -556,7 +556,36 @@
         grid-template-columns: 1fr;
       }
     }
-  </style>
+        .admin-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(45, 212, 191, 0.18);
+        color: #5eead4;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        vertical-align: middle;
+      }
+      .admin-panel {
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid rgba(255, 255, 255, 0.12);
+      }
+      .admin-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .admin-row .admin-name { font-weight: 600; }
+      .admin-row .admin-state { opacity: 0.75; font-size: 0.85rem; }
+      .admin-row .spacer { flex: 1; }
+      .admins-box { margin-top: 14px; }
+    </style>
 </head>
 <body>
   <main class="container">
@@ -582,6 +611,11 @@
         <strong>Sua chave ainda não foi liberada.</strong>
         Ela já está salva neste navegador e o acesso abre automaticamente quando seu cadastro for atualizado.
       </div>
+      <div id="admins-box" class="admins-box hidden">
+        <h3 class="join-title">Pedir ativação</h3>
+        <p class="join-help">Seu cadastro aguarda ativação de um admin. Envie uma mensagem:</p>
+        <div id="admins-list"></div>
+      </div>
       <div class="join-box">
         <h3 class="join-title">Não consegue entrar?</h3>
         <p class="join-help">Selecione os jogos que você quer jogar e envie uma mensagem para o Pablo.</p>
@@ -599,10 +633,16 @@
       <p class="hint">Toque em um jogo para convidar. No seu card, toque para filtrar quem joga o mesmo jogo.</p>
       <div id="stats" class="stats"></div>
       <p id="status" class="status"></p>
+      <div id="admin-panel" class="admin-panel hidden">
+        <h3 class="join-title">Administração</h3>
+        <p class="join-help">Ative cadastros aguardando e gerencie admins. Só admins veem esta área.</p>
+        <div id="admin-list"></div>
+        <p id="admin-status" class="status"></p>
+      </div>
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.8.0</footer>
+    <footer class="version">v1.9.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -702,6 +742,11 @@
       keyDrop: document.getElementById("key-drop"),
       keyFile: document.getElementById("key-file"),
       keyPending: document.getElementById("key-pending"),
+      adminsBox: document.getElementById("admins-box"),
+      adminsList: document.getElementById("admins-list"),
+      adminPanel: document.getElementById("admin-panel"),
+      adminList: document.getElementById("admin-list"),
+      adminStatus: document.getElementById("admin-status"),
       quickLogin: document.getElementById("quick-login"),
       inviteDialog: document.getElementById("invite-dialog"),
       inviteTitle: document.getElementById("invite-title"),
@@ -778,14 +823,19 @@
       return { timestamp: parts[0], phoneDigits: phoneDigits };
     }
 
-    function isValidKey(key) {
+    function personForKey(key) {
       const parsed = parseKey(key);
       if (!parsed) {
-        return false;
+        return null;
       }
-      return state.allPeople.some(function (person) {
+      return state.allPeople.find(function (person) {
         return person.numeroNormalizado === parsed.phoneDigits && String(person.timestamp) === parsed.timestamp;
-      });
+      }) || null;
+    }
+
+    function isValidKey(key) {
+      const person = personForKey(key);
+      return Boolean(person && person.active);
     }
 
     function sanitizePeople(rawData) {
@@ -807,6 +857,7 @@
         return {
           id: index + 1,
           active: Boolean(item && item.active === true),
+          admin: Boolean(item && item.admin === true),
           nome: name,
           tag: item && typeof item.tag === "string" && item.tag.trim() ? item.tag.trim() : null,
           numero: number || "Número não informado",
@@ -849,6 +900,7 @@
 
     function logout() {
       state.authenticatedKey = null;
+      elements.adminsBox.classList.add("hidden");
       sessionStorage.setItem(LOGGED_OUT_KEY, "1");
       setPendingWarning(false);
       applyAccessState();
@@ -881,6 +933,7 @@
         setPendingWarning(true);
         applyAccessState();
         showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
+        renderAdminsBox(key);
         return false;
       }
       state.authenticatedKey = key;
@@ -906,7 +959,10 @@
       showStatus("Carregando...", false);
 
       try {
-        let response = await fetch(API_BASE + "/people", { cache: "no-store" }).catch(function () {
+        let response = await fetch(API_BASE + "/people", {
+          cache: "no-store",
+          headers: state.savedKey ? { "X-Access-Key": state.savedKey } : {},
+        }).catch(function () {
           return null;
         });
         if (!response || !response.ok) {
@@ -928,6 +984,7 @@
           setPendingWarning(true);
           applyAccessState();
           showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
+          renderAdminsBox(state.savedKey);
         } else if (state.savedKey && !isAuthenticated()) {
           applyAccessState();
           showAuthStatus("", false);
@@ -1021,6 +1078,7 @@
         return person.active;
       }).length;
       elements.stats.textContent = "Exibindo " + filtered.length + " de " + activeTotal + " pessoas ativas";
+      renderAdminPanel();
 
       if (!filtered.length) {
         elements.results.innerHTML = '<div class="empty">Nenhum resultado para esse filtro.</div>';
@@ -1032,7 +1090,8 @@
           const own = Boolean(me && person.id === me.id);
           return [
             '<article class="card' + (own ? " card-own" : "") + '">',
-            '<div class="card-head"><h3 class="name">' + escapeHtml(person.nome) + "</h3>" +
+            '<div class="card-head"><h3 class="name">' + escapeHtml(person.nome) +
+              (me && me.admin && person.admin ? ' <span class="admin-badge">Admin</span>' : "") + "</h3>" +
               (own ? '<button class="btn btn-ghost edit-btn" type="button" data-edit-open>Editar</button>' : "") +
               "</div>",
             '<ul class="games">' + createGameChips(person) + "</ul>",
@@ -1040,6 +1099,84 @@
           ].join("");
         })
         .join("");
+    }
+
+    function renderAdminPanel() {
+      const me = currentPerson();
+      const show = Boolean(me && me.admin);
+      elements.adminPanel.classList.toggle("hidden", !show);
+      if (!show) {
+        elements.adminList.innerHTML = "";
+        return;
+      }
+      const sorted = state.allPeople.slice().sort(function (a, b) {
+        return (a.active ? 1 : 0) - (b.active ? 1 : 0) || a.nome.localeCompare(b.nome, "pt-BR");
+      });
+      elements.adminList.innerHTML = sorted.map(function (person) {
+        const buttons = [];
+        if (!person.active) {
+          buttons.push('<button class="btn btn-primary" type="button" data-admin-action="activate" data-admin-numero="' + escapeHtml(person.numeroNormalizado) + '">Ativar</button>');
+        }
+        if (person.id !== me.id) {
+          buttons.push(person.admin
+            ? '<button class="btn btn-ghost" type="button" data-admin-action="revoke-admin" data-admin-numero="' + escapeHtml(person.numeroNormalizado) + '">Remover admin</button>'
+            : '<button class="btn btn-ghost" type="button" data-admin-action="grant-admin" data-admin-numero="' + escapeHtml(person.numeroNormalizado) + '">Tornar admin</button>');
+        }
+        return '<div class="admin-row"><span class="admin-name">' + escapeHtml(person.nome) + "</span>" +
+          (person.admin ? '<span class="admin-badge">Admin</span>' : "") +
+          '<span class="admin-state">' + (person.active ? "ativo" : "aguardando ativação") + '</span><span class="spacer"></span>' +
+          buttons.join("") + "</div>";
+      }).join("");
+    }
+
+    async function adminAction(action, numero) {
+      elements.adminStatus.textContent = "Salvando...";
+      try {
+        const response = await fetch(API_BASE + "/admin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ key: state.authenticatedKey, action: action, numero: numero }),
+        });
+        if (!response.ok) {
+          throw new Error("admin failed");
+        }
+        state.allPeople = sanitizePeople(await response.json());
+        elements.adminStatus.textContent = "";
+        renderJoinGames();
+        render();
+      } catch (error) {
+        elements.adminStatus.textContent = "Não foi possível salvar. Tente de novo.";
+      }
+    }
+
+    async function renderAdminsBox(key) {
+      const me = personForKey(key);
+      if (!me || me.active) {
+        elements.adminsBox.classList.add("hidden");
+        return;
+      }
+      try {
+        const response = await fetch(API_BASE + "/admins", {
+          cache: "no-store",
+          headers: { "X-Access-Key": key },
+        });
+        if (!response.ok) {
+          throw new Error("admins failed");
+        }
+        const admins = await response.json();
+        if (!Array.isArray(admins) || !admins.length) {
+          elements.adminsBox.classList.add("hidden");
+          return;
+        }
+        elements.adminsList.innerHTML = admins.map(function (admin) {
+          const message = "Oi, " + String(admin.nome).split(" ")[0] + "! Pode ativar meu cadastro no Online Gamers do TL? Número: " + me.numeroNormalizado;
+          return '<div class="admin-row"><span class="admin-name">' + escapeHtml(String(admin.nome)) + '</span><span class="spacer"></span>' +
+            '<a class="btn btn-primary" target="_blank" rel="noopener noreferrer" href="https://wa.me/' + escapeHtml(String(admin.numero)) + "?text=" + encodeURIComponent(message) + '">Pedir ativação no WhatsApp</a></div>';
+        }).join("");
+        elements.adminsBox.classList.remove("hidden");
+      } catch (error) {
+        elements.adminsBox.classList.add("hidden");
+      }
     }
 
     function renderJoinGames() {
@@ -1243,6 +1380,12 @@
       elements.filterInput.addEventListener("input", function () {
         state.exactGame = "";
         render();
+      });
+      elements.adminList.addEventListener("click", function (event) {
+        const button = event.target.closest ? event.target.closest("[data-admin-action]") : null;
+        if (button) {
+          adminAction(button.dataset.adminAction, button.dataset.adminNumero);
+        }
       });
       elements.results.addEventListener("click", function (event) {
         if (event.target.closest && event.target.closest("[data-edit-open]")) {

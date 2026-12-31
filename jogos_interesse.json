@@ -5,6 +5,7 @@
     "numero": "+55 51 99757-2814",
     "timestamp": 1798692817857,
     "active": true,
+    "admin": true,
     "jogos": [
       "Guild of Hunters",
       "Helldivers 2",
@@ -12,7 +13,6 @@
       "Dead by Daylight",
       "Battlefield 6",
       "Board Game Arena",
-      "Project Zomboid",
       "No Man's Sky",
       "ARC Raiders"
     ]
@@ -23,6 +23,7 @@
     "numero": "+55 51 9816-0224",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Guild of Hunters",
       "Chrono Trigger",
@@ -41,6 +42,7 @@
     "numero": "+55 11 97792-2994",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Baldur's Gate 3",
       "Dead by Daylight",
@@ -57,6 +59,7 @@
     "numero": "+55 51 9320-9177",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Dead by Daylight",
       "Baldur's Gate 3",
@@ -75,6 +78,7 @@
     "numero": "+55 51 9933-6004",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Board Game Arena",
       "Catan",
@@ -88,6 +92,7 @@
     "numero": "+55 51 9791-3001",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Catan",
       "Zelda"
@@ -99,6 +104,7 @@
     "numero": "+55 55 9940-3371",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Pokémon HeartGold",
       "Chrono Trigger",
@@ -117,6 +123,7 @@
     "numero": "+55 55 9998-5987",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Baldur's Gate 3",
       "Project Zomboid",
@@ -129,6 +136,7 @@
     "numero": "+55 51 9696-8497",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Battlefield 6"
     ]
@@ -139,6 +147,7 @@
     "numero": "+55 51 8047-4839",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Tabletop RPG"
     ]
@@ -149,6 +158,7 @@
     "numero": "+55 51 8102-7630",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Chrono Trigger",
       "Path of Exile"
@@ -160,6 +170,7 @@
     "numero": "+55 51 9338-3260",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Project Zomboid",
       "Baldur's Gate 3",
@@ -174,6 +185,7 @@
     "numero": "+55 51 9855-6337",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Helldivers 2"
     ]
@@ -184,6 +196,7 @@
     "numero": "+55 55 9138-7007",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "ARC Raiders"
     ]
@@ -194,6 +207,7 @@
     "numero": "+55 37 9834-5646",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Raft",
       "Minecraft",
@@ -208,6 +222,7 @@
     "numero": "+55 51 9651-4041",
     "timestamp": null,
     "active": false,
+    "admin": false,
     "jogos": [
       "Persona 2"
     ]

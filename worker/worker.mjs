@@ -9,7 +9,7 @@ function corsHeaders(request) {
   return {
     "Access-Control-Allow-Origin": ALLOWED_ORIGINS.has(origin) ? origin : "https://pbertaco.github.io",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, X-Access-Key",
     "Vary": "Origin",
   };
 }
@@ -52,6 +52,32 @@ async function loadPeople(env) {
   return Array.isArray(people) ? people : [];
 }
 
+function personForKey(people, key) {
+  const parsed = parseKey(key);
+  if (!parsed) {
+    return null;
+  }
+  return people.find((item) =>
+    normalizeNumber(item.numero) === parsed.phoneDigits &&
+    String(item.timestamp) === parsed.timestamp
+  ) || null;
+}
+
+function isAdmin(person) {
+  return Boolean(person && person.active === true && person.admin === true);
+}
+
+function publicPeople(people, requester) {
+  if (isAdmin(requester)) {
+    return people;
+  }
+  return people.map((item) => {
+    const copy = { ...item };
+    delete copy.admin;
+    return copy;
+  });
+}
+
 function cleanText(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
@@ -79,7 +105,21 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/people") {
-      return json(request, await loadPeople(env));
+      const people = await loadPeople(env);
+      const requester = personForKey(people, request.headers.get("X-Access-Key"));
+      return json(request, publicPeople(people, requester));
+    }
+
+    if (request.method === "GET" && url.pathname === "/admins") {
+      const people = await loadPeople(env);
+      const requester = personForKey(people, request.headers.get("X-Access-Key"));
+      if (!requester) {
+        return json(request, { error: "unauthorized" }, 401);
+      }
+      const admins = people
+        .filter((item) => isAdmin(item))
+        .map((item) => ({ nome: item.nome, numero: normalizeNumber(item.numero) }));
+      return json(request, admins);
     }
 
     if (request.method === "POST" && url.pathname === "/edit") {
@@ -90,26 +130,60 @@ export default {
         return json(request, { error: "invalid_json" }, 400);
       }
 
-      const parsed = parseKey(body.key);
       const nome = cleanText(body.nome, 60);
       const tag = cleanText(body.tag, 60);
       const jogos = cleanGames(body.jogos);
-      if (!parsed || !nome || !jogos) {
+      if (!parseKey(body.key) || !nome || !jogos) {
         return json(request, { error: "invalid_input" }, 400);
       }
 
       const people = await loadPeople(env);
-      const person = people.find((item) =>
-        normalizeNumber(item.numero) === parsed.phoneDigits &&
-        String(item.timestamp) === parsed.timestamp
-      );
-      if (!person) {
+      const person = personForKey(people, body.key);
+      if (!person || person.active !== true) {
         return json(request, { error: "unauthorized" }, 401);
       }
 
       person.nome = nome;
       person.tag = tag || null;
       person.jogos = jogos;
+      await env.PEOPLE.put("people", JSON.stringify(people));
+      return json(request, publicPeople(people, person));
+    }
+
+    if (request.method === "POST" && url.pathname === "/admin") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json(request, { error: "invalid_json" }, 400);
+      }
+
+      const people = await loadPeople(env);
+      const requester = personForKey(people, body.key);
+      if (!isAdmin(requester)) {
+        return json(request, { error: "unauthorized" }, 401);
+      }
+
+      const targetNumber = normalizeNumber(body.numero);
+      const target = people.find((item) => normalizeNumber(item.numero) === targetNumber);
+      if (!target) {
+        return json(request, { error: "not_found" }, 404);
+      }
+
+      if (body.action === "activate") {
+        target.active = true;
+      } else if (body.action === "grant-admin") {
+        target.active = true;
+        target.admin = true;
+      } else if (body.action === "revoke-admin") {
+        if (target === requester) {
+          return json(request, { error: "cannot_revoke_self" }, 400);
+        }
+        target.admin = false;
+      } else {
+        return json(request, { error: "invalid_input" }, 400);
+      }
+
       await env.PEOPLE.put("people", JSON.stringify(people));
       return json(request, people);
     }
