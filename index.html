@@ -495,7 +495,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.3.0</footer>
+    <footer class="version">v1.4.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -549,6 +549,7 @@
       inviteNumber: "",
       joinGames: new Set(),
       joinCustomGames: [],
+      joinTimestamp: null,
     };
 
     const elements = {
@@ -600,13 +601,26 @@
       return phone.replace(/\D/g, "");
     }
 
-    function keyForPhone(phoneDigits) {
-      return btoa(phoneDigits).split("").reverse().join("");
+    function keyForPhone(phoneDigits, timestamp) {
+      return String(timestamp) + "-" + btoa(phoneDigits).split("").reverse().join("");
     }
 
     function isValidKey(key) {
+      const parts = String(key || "").trim().split("-");
+      if (parts.length !== 2 || !/^\d{13}$/.test(parts[0])) {
+        return false;
+      }
+      let phoneDigits = "";
+      try {
+        phoneDigits = atob(parts[1].split("").reverse().join(""));
+      } catch (error) {
+        return false;
+      }
+      if (!/^\d{12,13}$/.test(phoneDigits)) {
+        return false;
+      }
       return state.allPeople.some(function (person) {
-        return person.numeroNormalizado && keyForPhone(person.numeroNormalizado) === key;
+        return person.numeroNormalizado === phoneDigits && String(person.timestamp) === parts[0];
       });
     }
 
@@ -633,6 +647,7 @@
           numero: number || "Número não informado",
           numeroOriginal: number,
           numeroNormalizado: number ? normalizePhone(number) : "",
+          timestamp: item && item.timestamp != null ? String(item.timestamp) : null,
           jogos: games,
         };
       });
@@ -854,7 +869,7 @@
       const activePerson = phoneValid ? state.allPeople.find(function (person) {
         return person.active && person.numeroNormalizado === phoneDigits;
       }) : null;
-      const accessKey = phoneValid && !activePerson ? keyForPhone(phoneDigits) : "";
+      const accessKey = phoneValid && !activePerson && state.joinTimestamp ? keyForPhone(phoneDigits, state.joinTimestamp) : "";
 
       elements.joinKey.classList.toggle("hidden", !phoneValid);
       elements.joinKey.classList.toggle("error", Boolean(activePerson));
@@ -875,7 +890,7 @@
         message += " Jogos que quero jogar: " + games.join(", ") + ".";
       }
       if (accessKey) {
-        message += " Minha chave de acesso será: " + accessKey;
+        message += " Timestamp: " + state.joinTimestamp + ". Número: " + phoneDigits;
       }
       elements.joinText.value = message;
       elements.joinSend.classList.toggle("disabled", Boolean(activePerson));
@@ -922,6 +937,7 @@
         renderJoinGames();
       });
       elements.joinOpen.addEventListener("click", function () {
+        state.joinTimestamp = Date.now();
         updateJoinMessage();
         elements.joinDialog.showModal();
         elements.joinName.focus();

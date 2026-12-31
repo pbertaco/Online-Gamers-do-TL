@@ -46,9 +46,9 @@
     const status = document.getElementById("status");
     let people = [];
 
-    function keyForPhone(phone) {
+    function keyForPhone(phone, timestamp) {
       const digits = String(phone || "").replace(/\D/g, "");
-      return digits ? btoa(digits).split("").reverse().join("") : "";
+      return digits && timestamp != null ? String(timestamp) + "-" + btoa(digits).split("").reverse().join("") : "sem timestamp";
     }
 
     function escapeHtml(text) {
@@ -84,7 +84,7 @@
       });
 
       peopleBody.innerHTML = rows.map(function (person) {
-        const key = keyForPhone(person.numero);
+        const key = keyForPhone(person.numero, person.timestamp);
         return "<tr>" +
           "<td><strong>" + escapeHtml(person.nome || "Pessoa sem nome") + "</strong>" +
             (person.tag ? "<br><span class=\"tag\">" + escapeHtml(person.tag) + "</span>" : "") + "</td>" +

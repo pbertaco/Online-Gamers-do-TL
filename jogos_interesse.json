@@ -3,6 +3,7 @@
     "nome": "Pablo",
     "tag": "Pablo II Loopador Porfissional (@pbertaco)",
     "numero": "+55 51 99757-2814",
+    "timestamp": 1798692817857,
     "active": true,
     "jogos": [
       "Guild of Hunters",
@@ -20,6 +21,7 @@
     "nome": "Carmelina",
     "tag": null,
     "numero": "+55 51 9816-0224",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Guild of Hunters",
@@ -37,6 +39,7 @@
     "nome": "Bruno B",
     "tag": "~Bruno B",
     "numero": "+55 11 97792-2994",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Baldur's Gate 3",
@@ -52,6 +55,7 @@
     "nome": "Selena",
     "tag": null,
     "numero": "+55 51 9320-9177",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Dead by Daylight",
@@ -69,6 +73,7 @@
     "nome": "Eduardo (Dudu)",
     "tag": null,
     "numero": "+55 51 9933-6004",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Board Game Arena",
@@ -81,6 +86,7 @@
     "nome": "Daniel",
     "tag": null,
     "numero": "+55 51 9791-3001",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Catan",
@@ -91,6 +97,7 @@
     "nome": "Lucas",
     "tag": "~Lucas",
     "numero": "+55 55 9940-3371",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Pokémon HeartGold",
@@ -108,6 +115,7 @@
     "nome": "Gabriel Ternes Advogado",
     "tag": "~Gabriel Ternes Advogado",
     "numero": "+55 55 9998-5987",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Baldur's Gate 3",
@@ -119,6 +127,7 @@
     "nome": "🤔",
     "tag": "~🤔",
     "numero": "+55 51 9696-8497",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Battlefield 6"
@@ -128,6 +137,7 @@
     "nome": "Mauricio Kur",
     "tag": "~Mauricio Kur",
     "numero": "+55 51 8047-4839",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Tabletop RPG"
@@ -137,6 +147,7 @@
     "nome": "Douglas Roldão",
     "tag": null,
     "numero": "+55 51 8102-7630",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Chrono Trigger",
@@ -147,6 +158,7 @@
     "nome": "Pablo Ortiz Estrázulas",
     "tag": "~Pablo Ortiz Estrázulas",
     "numero": "+55 51 9338-3260",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Project Zomboid",
@@ -160,6 +172,7 @@
     "nome": "Marcelo Silveira",
     "tag": "~Marcelo Silveira",
     "numero": "+55 51 9855-6337",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Helldivers 2"
@@ -169,6 +182,7 @@
     "nome": "Luiz Felipe Theodorico",
     "tag": "~Luiz Felipe Theodorico",
     "numero": "+55 55 9138-7007",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "ARC Raiders"
@@ -178,6 +192,7 @@
     "nome": "Cadu Duarte",
     "tag": "~Cadu Duarte",
     "numero": "+55 37 9834-5646",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Raft",
@@ -191,6 +206,7 @@
     "nome": "Marcio Daniel",
     "tag": "~Marcio Daniel",
     "numero": "+55 51 9651-4041",
+    "timestamp": null,
     "active": false,
     "jogos": [
       "Persona 2"
