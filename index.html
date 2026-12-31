@@ -576,6 +576,20 @@
         padding-top: 14px;
         border-top: 1px solid rgba(255, 255, 255, 0.12);
       }
+      .admin-summary {
+        cursor: pointer;
+        font-size: 1.05rem;
+        font-weight: 700;
+        list-style-position: outside;
+      }
+      .admin-summary::marker {
+        color: var(--accent-2);
+      }
+      .admin-pending-count {
+        color: #ffe9a8;
+        font-size: 0.85rem;
+        font-weight: 600;
+      }
       .admin-row {
         display: flex;
         flex-wrap: wrap;
@@ -636,16 +650,16 @@
       <p class="hint">Toque em um jogo para convidar. No seu card, toque para filtrar quem joga o mesmo jogo.</p>
       <div id="stats" class="stats"></div>
       <p id="status" class="status"></p>
-      <div id="admin-panel" class="admin-panel hidden">
-        <h3 class="join-title">Administração</h3>
+      <details id="admin-panel" class="admin-panel hidden">
+        <summary class="admin-summary">Administração <span id="admin-pending-count" class="admin-pending-count"></span></summary>
         <p class="join-help">Ative cadastros aguardando e gerencie admins. Só admins veem esta área.</p>
         <div id="admin-list"></div>
         <p id="admin-status" class="status"></p>
-      </div>
+      </details>
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.12.5</footer>
+    <footer class="version">v1.13.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -739,6 +753,7 @@
       adminsBox: document.getElementById("admins-box"),
       adminsList: document.getElementById("admins-list"),
       adminPanel: document.getElementById("admin-panel"),
+      adminPendingCount: document.getElementById("admin-pending-count"),
       adminList: document.getElementById("admin-list"),
       adminStatus: document.getElementById("admin-status"),
       quickLogin: document.getElementById("quick-login"),
@@ -1121,8 +1136,11 @@
       elements.adminPanel.classList.toggle("hidden", !show);
       if (!show) {
         elements.adminList.innerHTML = "";
+        elements.adminPendingCount.textContent = "";
         return;
       }
+      const pendingCount = state.allPeople.filter(function (person) { return !person.active; }).length;
+      elements.adminPendingCount.textContent = pendingCount ? "· " + pendingCount + " aguardando ativação" : "";
       const sorted = state.allPeople.slice().sort(function (a, b) {
         return (a.active ? 1 : 0) - (b.active ? 1 : 0) || a.nome.localeCompare(b.nome, "pt-BR");
       });
@@ -1395,6 +1413,10 @@
     }
 
     function wireEvents() {
+      elements.adminPanel.open = localStorage.getItem("onlineGamers.adminOpen") === "1";
+      elements.adminPanel.addEventListener("toggle", function () {
+        localStorage.setItem("onlineGamers.adminOpen", elements.adminPanel.open ? "1" : "0");
+      });
       elements.filterInput.addEventListener("input", function () {
         state.exactGame = "";
         render();
