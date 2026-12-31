@@ -171,8 +171,8 @@ export default {
       }
 
       if (body.action === "remove-pending") {
-        if (target.active === true) {
-          return json(request, { error: "not_pending" }, 400);
+        if (target.admin === true) {
+          return json(request, { error: "cannot_remove_admin" }, 400);
         }
         people.splice(people.indexOf(target), 1);
       } else if (body.action === "activate") {
