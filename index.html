@@ -379,6 +379,12 @@
       gap: 10px;
     }
 
+    .person-tag {
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
     .edit-btn {
       flex: 0 0 auto;
       padding: 5px 12px;
@@ -659,7 +665,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.13.0</footer>
+    <footer class="version">v1.13.1</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -1120,6 +1126,7 @@
           return [
             '<article class="card' + (own ? " card-own" : "") + '">',
             '<div class="card-head"><h3 class="name">' + escapeHtml(person.nome) +
+              (person.tag ? ' <span class="person-tag">' + escapeHtml(person.tag) + "</span>" : "") +
               (me && me.admin && person.admin ? ' <span class="admin-badge">Admin</span>' : "") + "</h3>" +
               (own ? '<button class="btn btn-ghost edit-btn" type="button" data-edit-open>Editar</button>' : "") +
               "</div>",
