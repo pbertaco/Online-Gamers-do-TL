@@ -596,13 +596,13 @@
       <div class="filters">
         <input id="filter-input" type="text" placeholder="Filtrar por pessoa ou jogo..." autocomplete="off" />
       </div>
-      <p class="hint">Toque em um jogo para enviar um convite no WhatsApp.</p>
+      <p class="hint">Toque em um jogo para convidar. No seu card, toque para filtrar quem joga o mesmo jogo.</p>
       <div id="stats" class="stats"></div>
       <p id="status" class="status"></p>
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.7.1</footer>
+    <footer class="version">v1.7.2</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -688,6 +688,7 @@
       joinAccessKey: "",
       editGames: new Set(),
       editCustomGames: [],
+      exactGame: "",
     };
 
     const elements = {
@@ -931,6 +932,14 @@
       const activePeople = state.allPeople.filter(function (person) {
         return person.active;
       });
+
+      if (state.exactGame) {
+        return activePeople.filter(function (person) {
+          return person.jogos.some(function (game) {
+            return game.toLowerCase() === state.exactGame.toLowerCase();
+          });
+        });
+      }
 
       if (!term) {
         return activePeople.slice();
@@ -1201,7 +1210,10 @@
     }
 
     function wireEvents() {
-      elements.filterInput.addEventListener("input", render);
+      elements.filterInput.addEventListener("input", function () {
+        state.exactGame = "";
+        render();
+      });
       elements.results.addEventListener("click", function (event) {
         if (event.target.closest && event.target.closest("[data-edit-open]")) {
           openEdit();
@@ -1214,8 +1226,19 @@
         const person = state.allPeople.find(function (item) {
           return item.id === Number(chip.dataset.personId);
         });
-        if (person && person.numeroNormalizado) {
-          openInvite(person, person.jogos[Number(chip.dataset.gameIndex)]);
+        if (!person) {
+          return;
+        }
+        const game = person.jogos[Number(chip.dataset.gameIndex)];
+        const me = currentPerson();
+        if (me && person.id === me.id) {
+          state.exactGame = game;
+          elements.filterInput.value = game;
+          render();
+          return;
+        }
+        if (person.numeroNormalizado) {
+          openInvite(person, game);
         }
       });
       elements.inviteText.addEventListener("input", updateInviteLink);
