@@ -576,7 +576,7 @@
         <label class="btn" for="key-file">Carregar chave</label>
         <input id="key-file" type="file" hidden />
       </div>
-      <button id="quick-login" class="btn btn-primary quick-login hidden" type="button">Entrar com chave salva</button>
+      <button id="quick-login" class="btn btn-primary quick-login hidden" type="button">Entrar</button>
       <p id="auth-status" class="status"></p>
       <div id="key-pending" class="key-pending hidden" role="alert">
         <strong>Sua chave ainda não foi liberada.</strong>
@@ -602,7 +602,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.7.2</footer>
+    <footer class="version">v1.7.3</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -823,12 +823,24 @@
     }
 
 
+    function savedPerson() {
+      const parsed = parseKey(state.savedKey);
+      if (!parsed) {
+        return null;
+      }
+      return state.allPeople.find(function (person) {
+        return person.numeroNormalizado === parsed.phoneDigits && String(person.timestamp) === parsed.timestamp;
+      }) || null;
+    }
+
     function applyAccessState() {
       const unlocked = isAuthenticated();
       elements.authPanel.classList.toggle("hidden", unlocked);
       elements.appPanel.classList.toggle("hidden", !unlocked);
       elements.logout.classList.toggle("hidden", !unlocked);
       elements.quickLogin.classList.toggle("hidden", unlocked || !state.savedKey);
+      const person = savedPerson();
+      elements.quickLogin.textContent = person ? "Entrar, " + person.nome.split(" ")[0] : "Entrar";
       if (!unlocked) {
         elements.results.innerHTML = "";
         elements.stats.textContent = "";
@@ -840,7 +852,7 @@
       sessionStorage.setItem(LOGGED_OUT_KEY, "1");
       setPendingWarning(false);
       applyAccessState();
-      showAuthStatus("Você saiu. Sua chave continua salva para entrar rápido.", false);
+      showAuthStatus("", false);
     }
 
     function clearSavedKey() {
@@ -913,7 +925,7 @@
           showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
         } else if (state.savedKey && !isAuthenticated()) {
           applyAccessState();
-          showAuthStatus("Chave salva encontrada. Entre rápido ou carregue outra chave.", false);
+          showAuthStatus("", false);
         } else if (isAuthenticated()) {
           applyAccessState();
           render();
@@ -1384,7 +1396,7 @@
       wireEvents();
       applyAccessState();
       showAuthStatus(state.savedKey && !isAuthenticated()
-        ? "Chave salva encontrada. Entre rápido ou carregue outra chave."
+        ? ""
         : "Acesso bloqueado. Carregue sua chave.", false);
       loadData();
     }
