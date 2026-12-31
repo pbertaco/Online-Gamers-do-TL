@@ -17,6 +17,36 @@
       --danger: #ff6b95;
       --border: #3b2f6d;
       --shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      color-scheme: dark;
+    }
+
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: #5b4aa5 #100d22;
+    }
+
+    *::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+
+    *::-webkit-scrollbar-track {
+      background: #100d22;
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb {
+      background: linear-gradient(180deg, var(--accent-2), var(--accent));
+      border: 2px solid #100d22;
+      border-radius: 999px;
+    }
+
+    *::-webkit-scrollbar-thumb:hover {
+      background: linear-gradient(180deg, #9c7dff, #ff7ae3);
+    }
+
+    *::-webkit-scrollbar-corner {
+      background: #100d22;
     }
 
     * {
@@ -534,7 +564,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.6.0</footer>
+    <footer class="version">v1.6.1</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
