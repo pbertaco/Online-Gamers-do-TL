@@ -642,7 +642,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.9.0</footer>
+    <footer class="version">v1.10.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -1116,6 +1116,7 @@
         const buttons = [];
         if (!person.active) {
           buttons.push('<button class="btn btn-primary" type="button" data-admin-action="activate" data-admin-numero="' + escapeHtml(person.numeroNormalizado) + '">Ativar</button>');
+          buttons.push('<button class="btn btn-ghost" type="button" data-admin-action="remove-pending" data-admin-numero="' + escapeHtml(person.numeroNormalizado) + '" data-admin-nome="' + escapeHtml(person.nome) + '">Remover</button>');
         }
         if (person.id !== me.id) {
           buttons.push(person.admin
@@ -1384,6 +1385,10 @@
       elements.adminList.addEventListener("click", function (event) {
         const button = event.target.closest ? event.target.closest("[data-admin-action]") : null;
         if (button) {
+          if (button.dataset.adminAction === "remove-pending" &&
+              !window.confirm("Remover o cadastro aguardando ativação de " + button.dataset.adminNome + "?")) {
+            return;
+          }
           adminAction(button.dataset.adminAction, button.dataset.adminNumero);
         }
       });

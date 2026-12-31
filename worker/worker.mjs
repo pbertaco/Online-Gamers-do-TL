@@ -170,7 +170,12 @@ export default {
         return json(request, { error: "not_found" }, 404);
       }
 
-      if (body.action === "activate") {
+      if (body.action === "remove-pending") {
+        if (target.active === true) {
+          return json(request, { error: "not_pending" }, 400);
+        }
+        people.splice(people.indexOf(target), 1);
+      } else if (body.action === "activate") {
         target.active = true;
       } else if (body.action === "grant-admin") {
         target.active = true;
