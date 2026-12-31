@@ -69,12 +69,6 @@
       }
     }
 
-    function accessLink(key) {
-      const url = new URL("index.html", window.location.href);
-      url.searchParams.set("key", key);
-      return url.toString();
-    }
-
     function render() {
       const term = filterInput.value.trim().toLowerCase();
       const rows = people.filter(function (person) {
@@ -93,7 +87,7 @@
           "<td><code>" + escapeHtml(key) + "</code></td>" +
           "<td><div class=\"actions\">" +
             "<button type=\"button\" data-copy-key=\"" + escapeHtml(key) + "\">Copiar chave</button>" +
-            "<button type=\"button\" data-copy-link=\"" + escapeHtml(key) + "\">Copiar link</button>" +
+            "<button type=\"button\" data-download-key=\"" + escapeHtml(key) + "\">Baixar arquivo</button>" +
           "</div></td>" +
         "</tr>";
       }).join("");
@@ -101,11 +95,24 @@
       status.textContent = rows.length + " de " + people.length + " pessoas.";
     }
 
+    function downloadKeyFile(key) {
+      const blob = new Blob([key + "\n"], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "chave-acesso.ogtl";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      status.textContent = "Arquivo da chave baixado.";
+    }
+
     peopleBody.addEventListener("click", function (event) {
       const keyButton = event.target.closest("[data-copy-key]");
-      const linkButton = event.target.closest("[data-copy-link]");
+      const linkButton = event.target.closest("[data-download-key]");
       if (keyButton) copyText(keyButton.dataset.copyKey, "Chave copiada.");
-      if (linkButton) copyText(accessLink(linkButton.dataset.copyLink), "Link de acesso copiado.");
+      if (linkButton) downloadKeyFile(linkButton.dataset.downloadKey);
     });
 
     filterInput.addEventListener("input", render);

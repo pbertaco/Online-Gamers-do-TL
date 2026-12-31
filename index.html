@@ -412,6 +412,27 @@
       cursor: default;
     }
 
+    .key-drop {
+      margin-top: 14px;
+      padding: 22px 16px;
+      border: 1.5px dashed #5b4aa5;
+      border-radius: 14px;
+      background: rgba(124, 92, 255, 0.08);
+      color: var(--muted);
+      font-size: 0.95rem;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .key-drop.dragging {
+      border-color: var(--ok);
+      background: rgba(54, 230, 198, 0.12);
+      color: #d9fff6;
+    }
+
+    .key-drop .btn {
+      margin-top: 12px;
+    }
+
     .btn-primary {
       border-color: transparent;
       background: linear-gradient(135deg, #25d366, #128c7e);
@@ -469,10 +490,12 @@
 
     <section id="auth-panel" class="panel auth-box">
       <h2>Entrar</h2>
-      <p class="auth-help">Cole sua chave de acesso.</p>
-      <div class="auth-actions">
-        <input id="key-input" type="text" placeholder="Chave de acesso" autocomplete="off" />
-        <button id="login" class="btn" type="button">Entrar</button>
+      <p class="auth-help">Carregue seu arquivo de chave de acesso.</p>
+      <div id="key-drop" class="key-drop">
+        Arraste o arquivo da chave aqui
+        <br />
+        <label class="btn" for="key-file">Carregar chave</label>
+        <input id="key-file" type="file" hidden />
       </div>
       <p id="auth-status" class="status"></p>
       <div class="join-box">
@@ -495,7 +518,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.4.0</footer>
+    <footer class="version">v1.5.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -533,6 +556,7 @@
       <textarea id="join-text" rows="4" aria-label="Mensagem para o Pablo" readonly></textarea>
       <div class="invite-actions">
         <button id="join-cancel" class="btn btn-ghost" type="button">Cancelar</button>
+        <button id="join-download" class="btn btn-ghost" type="button" disabled>Baixar chave</button>
         <a id="join-send" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
       </div>
     </div>
@@ -550,6 +574,7 @@
       joinGames: new Set(),
       joinCustomGames: [],
       joinTimestamp: null,
+      joinAccessKey: "",
     };
 
     const elements = {
@@ -560,8 +585,8 @@
       filterInput: document.getElementById("filter-input"),
       authPanel: document.getElementById("auth-panel"),
       appPanel: document.getElementById("app-panel"),
-      keyInput: document.getElementById("key-input"),
-      login: document.getElementById("login"),
+      keyDrop: document.getElementById("key-drop"),
+      keyFile: document.getElementById("key-file"),
       inviteDialog: document.getElementById("invite-dialog"),
       inviteTitle: document.getElementById("invite-title"),
       inviteSubtitle: document.getElementById("invite-subtitle"),
@@ -581,6 +606,7 @@
       joinText: document.getElementById("join-text"),
       joinCancel: document.getElementById("join-cancel"),
       joinSend: document.getElementById("join-send"),
+      joinDownload: document.getElementById("join-download"),
       logout: document.getElementById("logout"),
     };
 
@@ -605,22 +631,30 @@
       return String(timestamp) + "-" + btoa(phoneDigits).split("").reverse().join("");
     }
 
-    function isValidKey(key) {
+    function parseKey(key) {
       const parts = String(key || "").trim().split("-");
       if (parts.length !== 2 || !/^\d{13}$/.test(parts[0])) {
-        return false;
+        return null;
       }
       let phoneDigits = "";
       try {
         phoneDigits = atob(parts[1].split("").reverse().join(""));
       } catch (error) {
-        return false;
+        return null;
       }
       if (!/^\d{12,13}$/.test(phoneDigits)) {
+        return null;
+      }
+      return { timestamp: parts[0], phoneDigits: phoneDigits };
+    }
+
+    function isValidKey(key) {
+      const parsed = parseKey(key);
+      if (!parsed) {
         return false;
       }
       return state.allPeople.some(function (person) {
-        return person.numeroNormalizado === phoneDigits && String(person.timestamp) === parts[0];
+        return person.numeroNormalizado === parsed.phoneDigits && String(person.timestamp) === parsed.timestamp;
       });
     }
 
@@ -673,26 +707,42 @@
       state.authenticatedKey = null;
       localStorage.removeItem(AUTH_KEY_KEY);
       applyAccessState();
-      showAuthStatus("Acesso bloqueado. Informe sua chave.", false);
+      showAuthStatus("Acesso bloqueado. Carregue sua chave.", false);
     }
 
     function tryLogin(keyOverride) {
-      const key = (typeof keyOverride === "string" ? keyOverride : elements.keyInput.value).trim();
+      const key = String(keyOverride || "").trim();
       if (!key) {
-        showAuthStatus("Informe sua chave de acesso.", true);
+        showAuthStatus("Carregue seu arquivo de chave de acesso.", true);
         return false;
       }
+      if (!parseKey(key)) {
+        showAuthStatus("Arquivo de chave inválido.", true);
+        return false;
+      }
+      localStorage.setItem(AUTH_KEY_KEY, key);
       if (!isValidKey(key)) {
-        showAuthStatus("Chave inválida.", true);
+        state.authenticatedKey = null;
+        applyAccessState();
+        showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
         return false;
       }
       state.authenticatedKey = key;
-      localStorage.setItem(AUTH_KEY_KEY, key);
-      elements.keyInput.value = "";
       showAuthStatus("Acesso liberado.", false);
       applyAccessState();
       render();
       return true;
+    }
+
+    async function loadKeyFile(file) {
+      if (!file) {
+        return;
+      }
+      try {
+        tryLogin(await file.text());
+      } catch (error) {
+        showAuthStatus("Não foi possível ler o arquivo da chave.", true);
+      }
     }
 
     async function loadData() {
@@ -708,12 +758,13 @@
         state.allPeople = sanitizePeople(data);
         renderJoinGames();
         showStatus("", false);
-        const urlKey = new URLSearchParams(window.location.search).get("key");
-        if (urlKey) {
-          tryLogin(urlKey);
-        } else if (state.authenticatedKey && !isValidKey(state.authenticatedKey)) {
+        if (state.authenticatedKey && !parseKey(state.authenticatedKey)) {
           clearAuth();
-          showAuthStatus("Chave salva inválida. Informe sua chave.", true);
+          showAuthStatus("Chave salva inválida. Carregue sua chave.", true);
+        } else if (state.authenticatedKey && !isValidKey(state.authenticatedKey)) {
+          state.authenticatedKey = null;
+          applyAccessState();
+          showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
         } else if (isAuthenticated()) {
           applyAccessState();
           render();
@@ -876,7 +927,7 @@
       if (activePerson) {
         elements.joinKey.textContent = "Este número já está ativo na lista. Use sua chave de acesso para entrar.";
       } else if (phoneValid) {
-        elements.joinKey.innerHTML = "Sua chave de acesso será: <code>" + escapeHtml(accessKey) + "</code>";
+        elements.joinKey.innerHTML = "Baixe sua chave de acesso e guarde o arquivo. Depois carregue ele na tela inicial para salvar seu acesso.";
       }
 
       const name = elements.joinName.value.trim();
@@ -893,8 +944,22 @@
         message += " Timestamp: " + state.joinTimestamp + ". Número: " + phoneDigits;
       }
       elements.joinText.value = message;
+      state.joinAccessKey = accessKey;
+      elements.joinDownload.disabled = !accessKey;
       elements.joinSend.classList.toggle("disabled", Boolean(activePerson));
       elements.joinSend.href = activePerson ? "#" : "https://wa.me/" + joinNumber() + "?text=" + encodeURIComponent(elements.joinText.value.trim());
+    }
+
+    function downloadKeyFile(key) {
+      const blob = new Blob([key + "\n"], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "chave-acesso.ogtl";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
     }
 
     function wireEvents() {
@@ -973,13 +1038,25 @@
         }
       });
       elements.logout.addEventListener("click", clearAuth);
-      elements.login.addEventListener("click", function () {
-        tryLogin();
+      elements.keyFile.addEventListener("change", function () {
+        loadKeyFile(elements.keyFile.files && elements.keyFile.files[0]);
+        elements.keyFile.value = "";
       });
-      elements.keyInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          tryLogin();
+      elements.keyDrop.addEventListener("dragover", function (event) {
+        event.preventDefault();
+        elements.keyDrop.classList.add("dragging");
+      });
+      elements.keyDrop.addEventListener("dragleave", function () {
+        elements.keyDrop.classList.remove("dragging");
+      });
+      elements.keyDrop.addEventListener("drop", function (event) {
+        event.preventDefault();
+        elements.keyDrop.classList.remove("dragging");
+        loadKeyFile(event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0]);
+      });
+      elements.joinDownload.addEventListener("click", function () {
+        if (state.joinAccessKey) {
+          downloadKeyFile(state.joinAccessKey);
         }
       });
     }
@@ -991,7 +1068,7 @@
       }
       wireEvents();
       applyAccessState();
-      showAuthStatus("Acesso bloqueado. Informe sua chave.", false);
+      showAuthStatus("Acesso bloqueado. Carregue sua chave.", false);
       loadData();
     }
 
