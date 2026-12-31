@@ -349,9 +349,38 @@
       color: #d9fff6;
     }
 
-    .header-actions {
+    .btn-discreet {
+      border-color: transparent;
+      background: transparent;
+      box-shadow: none;
+      color: var(--muted);
+      padding: 4px 8px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      opacity: 0.55;
+    }
+
+    .btn-discreet:hover {
+      border-color: transparent;
+      opacity: 1;
+    }
+
+    .card-own {
+      border-color: rgba(54, 230, 198, 0.55);
+      box-shadow: 0 0 0 1px rgba(54, 230, 198, 0.25), var(--shadow);
+    }
+
+    .card-head {
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 10px;
+    }
+
+    .edit-btn {
+      flex: 0 0 auto;
+      padding: 5px 12px;
+      font-size: 0.82rem;
     }
 
     .join-actions {
@@ -536,10 +565,7 @@
         <h1>Online Gamers do TL</h1>
         <p class="tagline">Lista de pessoas e jogos com filtro rápido.</p>
       </div>
-      <div class="header-actions">
-        <button id="edit-open" class="btn btn-ghost hidden" type="button">Editar</button>
-        <button id="logout" class="btn btn-ghost hidden" type="button">Sair</button>
-      </div>
+      <button id="logout" class="btn btn-discreet hidden" type="button">Sair</button>
     </header>
 
     <section id="auth-panel" class="panel auth-box">
@@ -576,7 +602,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.7.0</footer>
+    <footer class="version">v1.7.1</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -697,7 +723,6 @@
       joinSend: document.getElementById("join-send"),
       joinDownload: document.getElementById("join-download"),
       logout: document.getElementById("logout"),
-      editOpen: document.getElementById("edit-open"),
       editDialog: document.getElementById("edit-dialog"),
       editName: document.getElementById("edit-name"),
       editTag: document.getElementById("edit-tag"),
@@ -802,7 +827,6 @@
       elements.authPanel.classList.toggle("hidden", unlocked);
       elements.appPanel.classList.toggle("hidden", !unlocked);
       elements.logout.classList.toggle("hidden", !unlocked);
-      elements.editOpen.classList.toggle("hidden", !unlocked);
       elements.quickLogin.classList.toggle("hidden", unlocked || !state.savedKey);
       if (!unlocked) {
         elements.results.innerHTML = "";
@@ -963,7 +987,10 @@
         return;
       }
 
-      const filtered = filterPeople();
+      const me = currentPerson();
+      const filtered = filterPeople().slice().sort(function (a, b) {
+        return (me && b.id === me.id ? 1 : 0) - (me && a.id === me.id ? 1 : 0);
+      });
       const activeTotal = state.allPeople.filter(function (person) {
         return person.active;
       }).length;
@@ -976,9 +1003,12 @@
 
       elements.results.innerHTML = filtered
         .map(function (person) {
+          const own = Boolean(me && person.id === me.id);
           return [
-            '<article class="card">',
-            '<h3 class="name">' + escapeHtml(person.nome) + "</h3>",
+            '<article class="card' + (own ? " card-own" : "") + '">',
+            '<div class="card-head"><h3 class="name">' + escapeHtml(person.nome) + "</h3>" +
+              (own ? '<button class="btn btn-ghost edit-btn" type="button" data-edit-open>Editar</button>' : "") +
+              "</div>",
             '<ul class="games">' + createGameChips(person) + "</ul>",
             "</article>",
           ].join("");
@@ -1173,6 +1203,10 @@
     function wireEvents() {
       elements.filterInput.addEventListener("input", render);
       elements.results.addEventListener("click", function (event) {
+        if (event.target.closest && event.target.closest("[data-edit-open]")) {
+          openEdit();
+          return;
+        }
         const chip = event.target.closest ? event.target.closest("[data-game-index]") : null;
         if (!chip) {
           return;
@@ -1246,7 +1280,6 @@
           elements.joinDialog.close();
         }
       });
-      elements.editOpen.addEventListener("click", openEdit);
       elements.editName.addEventListener("input", updateEditMessage);
       elements.editTag.addEventListener("input", updateEditMessage);
       elements.editGames.addEventListener("click", function (event) {
