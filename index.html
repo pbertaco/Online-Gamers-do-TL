@@ -370,6 +370,48 @@
       pointer-events: none;
     }
 
+    .other-games-row {
+      margin-top: 6px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .other-games-row input {
+      margin-top: 0;
+      flex: 1;
+    }
+
+    .other-games-row .btn {
+      flex: 0 0 auto;
+      padding: 10px 16px;
+      font-size: 1.1rem;
+      line-height: 1;
+    }
+
+    .custom-games {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .custom-games:empty {
+      margin: 0;
+    }
+
+    .chip .chip-remove {
+      margin-left: 6px;
+      font-weight: 700;
+      opacity: 0.75;
+    }
+
+    .invite textarea[readonly] {
+      opacity: 0.85;
+      cursor: default;
+    }
+
     .btn-primary {
       border-color: transparent;
       background: linear-gradient(135deg, #25d366, #128c7e);
@@ -453,7 +495,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.2.0</footer>
+    <footer class="version">v1.3.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -474,15 +516,21 @@
       <p class="invite-kicker">Participar</p>
       <h2 class="invite-title">Enviar mensagem</h2>
       <p class="invite-subtitle">Complete com seu nome e os jogos que você quer jogar.</p>
-      <label for="join-name">Seu nome</label>
-      <input id="join-name" type="text" placeholder="Seu nome" autocomplete="name" />
+      <label for="join-name">Como prefere ser chamado</label>
+      <input id="join-name" type="text" placeholder="Ex.: Dudu" autocomplete="nickname" />
+      <label for="join-tag">Tag</label>
+      <input id="join-tag" type="text" placeholder="Ex.: ~Dudu" autocomplete="off" />
       <label for="join-phone">Seu celular (com DDD)</label>
       <input id="join-phone" type="tel" placeholder="Ex.: (51) 99999-9999" autocomplete="tel" inputmode="tel" />
       <p id="join-key" class="join-key hidden"></p>
       <label for="join-other-games">Outros jogos</label>
-      <input id="join-other-games" type="text" placeholder="Ex.: Minecraft, Valorant" autocomplete="off" />
+      <div class="other-games-row">
+        <input id="join-other-games" type="text" placeholder="Ex.: Minecraft" autocomplete="off" />
+        <button id="join-add-game" class="btn btn-ghost" type="button" aria-label="Adicionar jogo">+</button>
+      </div>
+      <ul id="join-custom-games" class="custom-games"></ul>
       <label for="join-text">Mensagem</label>
-      <textarea id="join-text" rows="4" aria-label="Mensagem para o Pablo"></textarea>
+      <textarea id="join-text" rows="4" aria-label="Mensagem para o Pablo" readonly></textarea>
       <div class="invite-actions">
         <button id="join-cancel" class="btn btn-ghost" type="button">Cancelar</button>
         <a id="join-send" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
@@ -500,7 +548,7 @@
       authenticatedKey: null,
       inviteNumber: "",
       joinGames: new Set(),
-      joinTextEdited: false,
+      joinCustomGames: [],
     };
 
     const elements = {
@@ -525,7 +573,10 @@
       joinName: document.getElementById("join-name"),
       joinPhone: document.getElementById("join-phone"),
       joinKey: document.getElementById("join-key"),
+      joinTag: document.getElementById("join-tag"),
       joinOtherGames: document.getElementById("join-other-games"),
+      joinAddGame: document.getElementById("join-add-game"),
+      joinCustomGames: document.getElementById("join-custom-games"),
       joinText: document.getElementById("join-text"),
       joinCancel: document.getElementById("join-cancel"),
       joinSend: document.getElementById("join-send"),
@@ -774,12 +825,27 @@
       return digits;
     }
 
-    function formatPhone(digits) {
-      const local = digits.slice(2);
-      const ddd = local.slice(0, 2);
-      const rest = local.slice(2);
-      const splitAt = rest.length > 8 ? 5 : 4;
-      return "+55 (" + ddd + ") " + rest.slice(0, splitAt) + "-" + rest.slice(splitAt);
+    function renderCustomGames() {
+      elements.joinCustomGames.innerHTML = state.joinCustomGames.map(function (game, index) {
+        return '<li><button class="chip selected" type="button" data-custom-game="' + index + '" aria-label="Remover ' + escapeHtml(game) + '">' + escapeHtml(game) + '<span class="chip-remove">×</span></button></li>';
+      }).join("");
+    }
+
+    function addCustomGame() {
+      const game = elements.joinOtherGames.value.trim();
+      if (!game) {
+        return;
+      }
+      const exists = Array.from(state.joinGames).concat(state.joinCustomGames).some(function (item) {
+        return item.toLowerCase() === game.toLowerCase();
+      });
+      if (!exists) {
+        state.joinCustomGames.push(game);
+        renderCustomGames();
+      }
+      elements.joinOtherGames.value = "";
+      elements.joinOtherGames.focus();
+      updateJoinMessage();
     }
 
     function updateJoinMessage() {
@@ -798,25 +864,20 @@
         elements.joinKey.innerHTML = "Sua chave de acesso será: <code>" + escapeHtml(accessKey) + "</code>";
       }
 
-      if (!state.joinTextEdited) {
-        const name = elements.joinName.value.trim();
-        const other = elements.joinOtherGames.value.trim();
-        const games = Array.from(state.joinGames);
-        if (other) {
-          games.push(other);
-        }
-        let message = "Oi, Pablo! " + (name ? "Meu nome é " + name + ". " : "") + "Quero participar do Online Gamers do TL.";
-        if (games.length) {
-          message += " Jogos que quero jogar: " + games.join(", ") + ".";
-        }
-        if (phoneValid) {
-          message += " Meu número: " + formatPhone(phoneDigits) + ".";
-        }
-        if (accessKey) {
-          message += " Minha chave de acesso será: " + accessKey;
-        }
-        elements.joinText.value = message;
+      const name = elements.joinName.value.trim();
+      const tag = elements.joinTag.value.trim();
+      const games = Array.from(state.joinGames).concat(state.joinCustomGames);
+      let message = "Oi, Pablo! " + (name ? "Pode me chamar de " + name + ". " : "") + "Quero participar do Online Gamers do TL.";
+      if (tag) {
+        message += " Minha tag: " + tag + ".";
       }
+      if (games.length) {
+        message += " Jogos que quero jogar: " + games.join(", ") + ".";
+      }
+      if (accessKey) {
+        message += " Minha chave de acesso será: " + accessKey;
+      }
+      elements.joinText.value = message;
       elements.joinSend.classList.toggle("disabled", Boolean(activePerson));
       elements.joinSend.href = activePerson ? "#" : "https://wa.me/" + joinNumber() + "?text=" + encodeURIComponent(elements.joinText.value.trim());
     }
@@ -867,9 +928,21 @@
       });
       elements.joinName.addEventListener("input", updateJoinMessage);
       elements.joinPhone.addEventListener("input", updateJoinMessage);
-      elements.joinOtherGames.addEventListener("input", updateJoinMessage);
-      elements.joinText.addEventListener("input", function () {
-        state.joinTextEdited = true;
+      elements.joinTag.addEventListener("input", updateJoinMessage);
+      elements.joinAddGame.addEventListener("click", addCustomGame);
+      elements.joinOtherGames.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          addCustomGame();
+        }
+      });
+      elements.joinCustomGames.addEventListener("click", function (event) {
+        const chip = event.target.closest ? event.target.closest("[data-custom-game]") : null;
+        if (!chip) {
+          return;
+        }
+        state.joinCustomGames.splice(Number(chip.dataset.customGame), 1);
+        renderCustomGames();
         updateJoinMessage();
       });
       elements.joinCancel.addEventListener("click", function () {
