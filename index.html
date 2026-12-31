@@ -398,6 +398,13 @@
       justify-content: center;
     }
 
+    .field-help {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.4;
+    }
+
     .invite label {
       display: block;
       margin-top: 16px;
@@ -666,7 +673,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.13.3</footer>
+    <footer class="version">v1.13.4</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -689,8 +696,9 @@
       <p class="invite-subtitle">Complete com seu nome, tag e celular. Seu cadastro fica inativo até um admin ativar.</p>
       <label for="join-name">Como prefere ser chamado</label>
       <input id="join-name" type="text" placeholder="Ex.: Pablo" autocomplete="nickname" />
-      <label for="join-tag">Tag</label>
+      <label for="join-tag">Tag (opcional)</label>
       <input id="join-tag" type="text" placeholder="Ex.: Pablo II Loopador Porfissional (@pbertaco)" autocomplete="off" />
+      <p class="field-help">É o seu nome de identificação online de jogador, a mesma coisa da tag de grupo aqui do WhatsApp. Escolha o que quiser, respeitando as regras do grupo, ou deixe em branco se não quiser usar. Aparece do lado do seu nome na lista.</p>
       <label for="join-phone">Seu celular (com DDD)</label>
       <input id="join-phone" type="tel" placeholder="Ex.: (51) 99757-2814" autocomplete="tel" inputmode="tel" />
       <p id="join-key" class="join-key hidden"></p>
@@ -709,8 +717,9 @@
       <p class="invite-subtitle">Ajuste seus dados e jogos e salve.</p>
       <label for="edit-name">Como prefere ser chamado</label>
       <input id="edit-name" type="text" placeholder="Ex.: Pablo" autocomplete="nickname" />
-      <label for="edit-tag">Tag</label>
+      <label for="edit-tag">Tag (opcional)</label>
       <input id="edit-tag" type="text" placeholder="Ex.: Pablo II Loopador Porfissional (@pbertaco)" autocomplete="off" />
+      <p class="field-help">É o seu nome de identificação online de jogador, a mesma coisa da tag de grupo aqui do WhatsApp. Escolha o que quiser, respeitando as regras do grupo, ou deixe em branco se não quiser usar. Aparece do lado do seu nome na lista.</p>
       <label>Jogos que quero jogar</label>
       <ul id="edit-games" class="join-games"></ul>
       <label for="edit-other-games">Outros jogos</label>
