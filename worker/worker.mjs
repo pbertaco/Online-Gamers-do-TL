@@ -122,6 +122,58 @@ export default {
       return json(request, admins);
     }
 
+    if (request.method === "POST" && url.pathname === "/register") {
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json(request, { error: "invalid_json" }, 400);
+      }
+
+      const nome = cleanText(body.nome, 60);
+      const tag = cleanText(body.tag, 60);
+      const numero = normalizeNumber(body.numero);
+      const timestamp = Number(body.timestamp);
+      const jogos = cleanGames(body.jogos);
+      if (!nome || !/^\d{12,13}$/.test(numero) || !/^\d{13}$/.test(String(body.timestamp)) || !jogos) {
+        return json(request, { error: "invalid_input" }, 400);
+      }
+
+      const people = await loadPeople(env);
+      const knownGames = new Set(people.flatMap((item) => Array.isArray(item.jogos) ? item.jogos.map((game) => String(game).toLowerCase()) : []));
+      if (jogos.some((game) => !knownGames.has(game.toLowerCase()))) {
+        return json(request, { error: "unknown_game" }, 400);
+      }
+      const existing = people.find((item) => normalizeNumber(item.numero) === numero);
+      if (existing && existing.active === true) {
+        return json(request, { error: "already_active" }, 409);
+      }
+      if (existing && existing.timestamp != null && String(existing.timestamp) !== String(timestamp)) {
+        return json(request, { error: "already_registered" }, 409);
+      }
+
+      if (existing) {
+        existing.nome = nome;
+        existing.tag = tag || existing.tag || null;
+        existing.timestamp = timestamp;
+        existing.active = false;
+        existing.admin = false;
+        existing.jogos = jogos.length ? jogos : existing.jogos;
+      } else {
+        people.push({
+          nome: nome,
+          tag: tag || null,
+          numero: numero,
+          timestamp: timestamp,
+          active: false,
+          admin: false,
+          jogos: jogos,
+        });
+      }
+      await env.PEOPLE.put("people", JSON.stringify(people));
+      return json(request, { ok: true, pending: true }, existing ? 200 : 201);
+    }
+
     if (request.method === "POST" && url.pathname === "/edit") {
       let body;
       try {

@@ -609,7 +609,7 @@
       <p id="auth-status" class="status"></p>
       <div id="key-pending" class="key-pending hidden" role="alert">
         <strong>Sua chave ainda não foi liberada.</strong>
-        Ela já está salva neste navegador e o acesso abre automaticamente quando seu cadastro for atualizado.
+        Ela já está salva neste navegador e o acesso abre automaticamente quando seu cadastro for ativado.
       </div>
       <div id="admins-box" class="admins-box hidden">
         <h3 class="join-title">Pedir ativação</h3>
@@ -617,11 +617,11 @@
         <div id="admins-list"></div>
       </div>
       <div class="join-box">
-        <h3 class="join-title">Não consegue entrar?</h3>
-        <p class="join-help">Selecione os jogos que você quer jogar e envie uma mensagem para o Pablo.</p>
+        <h3 class="join-title">Ainda não tem cadastro?</h3>
+        <p class="join-help">Selecione os jogos que você quer jogar e crie seu cadastro. Ele fica aguardando ativação de um admin.</p>
         <ul id="join-games" class="join-games"></ul>
         <div class="join-actions">
-          <button id="join-open" class="btn btn-primary" type="button">Enviar mensagem</button>
+          <button id="join-open" class="btn btn-primary" type="button">Criar cadastro</button>
         </div>
       </div>
     </section>
@@ -642,7 +642,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.11.0</footer>
+    <footer class="version">v1.12.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -661,8 +661,8 @@
   <dialog id="join-dialog" class="invite invite-wide">
     <div class="invite-body">
       <p class="invite-kicker">Participar</p>
-      <h2 class="invite-title">Enviar mensagem</h2>
-      <p class="invite-subtitle">Complete com seu nome e os jogos que você quer jogar.</p>
+      <h2 class="invite-title">Criar cadastro</h2>
+      <p class="invite-subtitle">Complete com seu nome e os jogos que você quer jogar. Seu cadastro fica inativo até um admin ativar.</p>
       <label for="join-name">Como prefere ser chamado</label>
       <input id="join-name" type="text" placeholder="Ex.: Dudu" autocomplete="nickname" />
       <label for="join-tag">Tag</label>
@@ -670,18 +670,11 @@
       <label for="join-phone">Seu celular (com DDD)</label>
       <input id="join-phone" type="tel" placeholder="Ex.: (51) 99999-9999" autocomplete="tel" inputmode="tel" />
       <p id="join-key" class="join-key hidden"></p>
-      <label for="join-other-games">Outros jogos</label>
-      <div class="other-games-row">
-        <input id="join-other-games" type="text" placeholder="Ex.: Minecraft" autocomplete="off" />
-        <button id="join-add-game" class="btn btn-ghost" type="button" aria-label="Adicionar jogo">+</button>
-      </div>
-      <ul id="join-custom-games" class="custom-games"></ul>
-      <label for="join-text">Mensagem</label>
-      <textarea id="join-text" rows="4" aria-label="Mensagem para o Pablo" readonly></textarea>
+      <p id="join-status" class="status"></p>
       <div class="invite-actions">
         <button id="join-cancel" class="btn btn-ghost" type="button">Cancelar</button>
         <button id="join-download" class="btn btn-ghost" type="button" disabled>Baixar chave</button>
-        <a id="join-send" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
+        <button id="join-register" class="btn btn-primary" type="button" disabled>Criar cadastro</button>
       </div>
     </div>
   </dialog>
@@ -723,7 +716,6 @@
       savedKey: null,
       inviteNumber: "",
       joinGames: new Set(),
-      joinCustomGames: [],
       joinTimestamp: null,
       joinAccessKey: "",
       editGames: new Set(),
@@ -761,12 +753,9 @@
       joinPhone: document.getElementById("join-phone"),
       joinKey: document.getElementById("join-key"),
       joinTag: document.getElementById("join-tag"),
-      joinOtherGames: document.getElementById("join-other-games"),
-      joinAddGame: document.getElementById("join-add-game"),
-      joinCustomGames: document.getElementById("join-custom-games"),
-      joinText: document.getElementById("join-text"),
+      joinStatus: document.getElementById("join-status"),
       joinCancel: document.getElementById("join-cancel"),
-      joinSend: document.getElementById("join-send"),
+      joinRegister: document.getElementById("join-register"),
       joinDownload: document.getElementById("join-download"),
       logout: document.getElementById("logout"),
       editDialog: document.getElementById("edit-dialog"),
@@ -932,7 +921,7 @@
         state.authenticatedKey = null;
         setPendingWarning(true);
         applyAccessState();
-        showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
+        showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for ativado.", false);
         renderAdminsBox(key);
         return false;
       }
@@ -983,7 +972,7 @@
           state.authenticatedKey = null;
           setPendingWarning(true);
           applyAccessState();
-          showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
+          showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for ativado.", false);
           renderAdminsBox(state.savedKey);
         } else if (state.savedKey && !isAuthenticated()) {
           applyAccessState();
@@ -1194,15 +1183,6 @@
       }).join("");
     }
 
-    function joinNumber() {
-      const owner = state.allPeople.find(function (person) {
-        return person.active && person.nome === "Pablo";
-      }) || state.allPeople.find(function (person) {
-        return person.active;
-      });
-      return owner && owner.numeroNormalizado ? owner.numeroNormalizado : "5551997572814";
-    }
-
     function normalizePhoneInput(value) {
       let digits = String(value || "").replace(/\D/g, "");
       if (digits.length === 10 || digits.length === 11) {
@@ -1211,63 +1191,73 @@
       return digits;
     }
 
-    function renderCustomGames() {
-      elements.joinCustomGames.innerHTML = state.joinCustomGames.map(function (game, index) {
-        return '<li><button class="chip selected" type="button" data-custom-game="' + index + '" aria-label="Remover ' + escapeHtml(game) + '">' + escapeHtml(game) + '<span class="chip-remove">×</span></button></li>';
-      }).join("");
-    }
-
-    function addCustomGame() {
-      const game = elements.joinOtherGames.value.trim();
-      if (!game) {
-        return;
-      }
-      const exists = Array.from(state.joinGames).concat(state.joinCustomGames).some(function (item) {
-        return item.toLowerCase() === game.toLowerCase();
-      });
-      if (!exists) {
-        state.joinCustomGames.push(game);
-        renderCustomGames();
-      }
-      elements.joinOtherGames.value = "";
-      elements.joinOtherGames.focus();
-      updateJoinMessage();
-    }
-
     function updateJoinMessage() {
       const phoneDigits = normalizePhoneInput(elements.joinPhone.value);
       const phoneValid = phoneDigits.length === 12 || phoneDigits.length === 13;
-      const activePerson = phoneValid ? state.allPeople.find(function (person) {
-        return person.active && person.numeroNormalizado === phoneDigits;
+      const existingPerson = phoneValid ? state.allPeople.find(function (person) {
+        return person.numeroNormalizado === phoneDigits;
       }) : null;
-      const accessKey = phoneValid && !activePerson && state.joinTimestamp ? keyForPhone(phoneDigits, state.joinTimestamp) : "";
+      const activePerson = existingPerson && existingPerson.active ? existingPerson : null;
+      const registeredPerson = existingPerson && !existingPerson.active && existingPerson.timestamp ? existingPerson : null;
+      const accessKey = phoneValid && !activePerson && !registeredPerson && state.joinTimestamp ? keyForPhone(phoneDigits, state.joinTimestamp) : "";
 
       elements.joinKey.classList.toggle("hidden", !phoneValid);
-      elements.joinKey.classList.toggle("error", Boolean(activePerson));
+      elements.joinKey.classList.toggle("error", Boolean(activePerson || registeredPerson));
       if (activePerson) {
         elements.joinKey.textContent = "Este número já está ativo na lista. Use sua chave de acesso para entrar.";
+      } else if (registeredPerson) {
+        elements.joinKey.textContent = "Este número já tem cadastro aguardando ativação. Carregue sua chave de acesso na tela inicial.";
       } else if (phoneValid) {
-        elements.joinKey.innerHTML = "Baixe sua chave de acesso e guarde o arquivo. Depois carregue ele na tela inicial para salvar seu acesso.";
+        elements.joinKey.innerHTML = "Baixe sua chave de acesso e guarde o arquivo. Ao criar o cadastro, ele fica aguardando ativação de um admin e sua chave já fica salva neste navegador.";
       }
 
-      const name = elements.joinName.value.trim();
-      const tag = elements.joinTag.value.trim();
-      const games = Array.from(state.joinGames).concat(state.joinCustomGames);
-      let message = "Oi, Pablo! " + (name ? "Pode me chamar de " + name + ". " : "") + "Quero participar do Online Gamers do TL.";
-      if (tag) {
-        message += " Minha tag: " + tag + ".";
-      }
-      if (games.length) {
-        message += " Jogos que quero jogar: " + games.join(", ") + ".";
-      }
-      if (accessKey) {
-        message += " Timestamp: " + state.joinTimestamp + ". Número: " + phoneDigits;
-      }
-      elements.joinText.value = message;
       state.joinAccessKey = accessKey;
       elements.joinDownload.disabled = !accessKey;
-      elements.joinSend.classList.toggle("disabled", Boolean(activePerson));
-      elements.joinSend.href = activePerson ? "#" : "https://wa.me/" + joinNumber() + "?text=" + encodeURIComponent(elements.joinText.value.trim());
+      elements.joinRegister.disabled = !accessKey || !elements.joinName.value.trim();
+    }
+
+    async function registerJoin() {
+      const phoneDigits = normalizePhoneInput(elements.joinPhone.value);
+      elements.joinRegister.disabled = true;
+      elements.joinRegister.textContent = "Criando...";
+      elements.joinStatus.textContent = "";
+      try {
+        const response = await fetch(API_BASE + "/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            nome: elements.joinName.value.trim(),
+            tag: elements.joinTag.value.trim(),
+            numero: phoneDigits,
+            timestamp: state.joinTimestamp,
+            jogos: Array.from(state.joinGames),
+          }),
+        });
+        if (!response.ok) {
+          const data = await response.json().catch(function () { return {}; });
+          if (data.error === "already_active") {
+            throw new Error("Este número já está ativo na lista. Use sua chave de acesso para entrar.");
+          }
+          if (data.error === "already_registered") {
+            throw new Error("Este número já tem cadastro aguardando ativação. Carregue sua chave de acesso na tela inicial.");
+          }
+          throw new Error("Não foi possível criar o cadastro. Tente de novo.");
+        }
+        state.savedKey = state.joinAccessKey;
+        localStorage.setItem(AUTH_KEY_KEY, state.savedKey);
+        sessionStorage.removeItem(LOGGED_OUT_KEY);
+        elements.joinDialog.close();
+        await loadData();
+        setPendingWarning(true);
+        showAuthStatus("Cadastro criado e aguardando ativação de um admin. Sua chave já está salva neste navegador.", false);
+        renderAdminsBox(state.savedKey);
+      } catch (error) {
+        elements.joinStatus.textContent = error.message;
+        elements.joinStatus.classList.add("error");
+      } finally {
+        elements.joinRegister.textContent = "Criar cadastro";
+        updateJoinMessage();
+      }
     }
 
     function downloadKeyFile(key) {
@@ -1456,28 +1446,10 @@
       elements.joinName.addEventListener("input", updateJoinMessage);
       elements.joinPhone.addEventListener("input", updateJoinMessage);
       elements.joinTag.addEventListener("input", updateJoinMessage);
-      elements.joinAddGame.addEventListener("click", addCustomGame);
-      elements.joinOtherGames.addEventListener("keydown", function (event) {
-        if (event.key === "Enter") {
-          event.preventDefault();
-          addCustomGame();
-        }
-      });
-      elements.joinCustomGames.addEventListener("click", function (event) {
-        const chip = event.target.closest ? event.target.closest("[data-custom-game]") : null;
-        if (!chip) {
-          return;
-        }
-        state.joinCustomGames.splice(Number(chip.dataset.customGame), 1);
-        renderCustomGames();
-        updateJoinMessage();
-      });
       elements.joinCancel.addEventListener("click", function () {
         elements.joinDialog.close();
       });
-      elements.joinSend.addEventListener("click", function () {
-        elements.joinDialog.close();
-      });
+      elements.joinRegister.addEventListener("click", registerJoin);
       elements.joinDialog.addEventListener("click", function (event) {
         if (event.target === elements.joinDialog) {
           elements.joinDialog.close();
