@@ -645,7 +645,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.12.4</footer>
+    <footer class="version">v1.12.5</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -954,6 +954,7 @@
       showAuthStatus("Acesso liberado.", false);
       applyAccessState();
       render();
+      loadData();
       return true;
     }
 
