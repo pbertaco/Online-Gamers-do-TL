@@ -602,7 +602,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.7.3</footer>
+    <footer class="version">v1.8.0</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -650,7 +650,7 @@
     <div class="invite-body">
       <p class="invite-kicker">Editar</p>
       <h2 class="invite-title">Meu cadastro</h2>
-      <p class="invite-subtitle">Ajuste seus dados e jogos. A mensagem pede a atualização para o Pablo.</p>
+      <p class="invite-subtitle">Ajuste seus dados e jogos e salve.</p>
       <label for="edit-name">Como prefere ser chamado</label>
       <input id="edit-name" type="text" placeholder="Ex.: Dudu" autocomplete="nickname" />
       <label for="edit-tag">Tag</label>
@@ -663,11 +663,10 @@
         <button id="edit-add-game" class="btn btn-ghost" type="button" aria-label="Adicionar jogo">+</button>
       </div>
       <ul id="edit-custom-games" class="custom-games"></ul>
-      <label for="edit-text">Mensagem</label>
-      <textarea id="edit-text" rows="4" aria-label="Mensagem para o Pablo" readonly></textarea>
+      <p id="edit-status" class="status"></p>
       <div class="invite-actions">
         <button id="edit-cancel" class="btn btn-ghost" type="button">Cancelar</button>
-        <a id="edit-send" class="btn btn-primary" target="_blank" rel="noopener noreferrer">Enviar no WhatsApp</a>
+        <button id="edit-save" class="btn btn-primary" type="button">Salvar</button>
       </div>
     </div>
   </dialog>
@@ -676,6 +675,7 @@
     const AUTH_KEY_KEY = "onlineGamers.accessKey";
     const LOGGED_OUT_KEY = "onlineGamers.loggedOut";
     const DATA_PATH = "./jogos_interesse.json";
+    const API_BASE = "https://online-gamers-do-tl.pbertaco.workers.dev";
 
     const state = {
       allPeople: [],
@@ -731,9 +731,9 @@
       editOtherGames: document.getElementById("edit-other-games"),
       editAddGame: document.getElementById("edit-add-game"),
       editCustomGames: document.getElementById("edit-custom-games"),
-      editText: document.getElementById("edit-text"),
+      editStatus: document.getElementById("edit-status"),
       editCancel: document.getElementById("edit-cancel"),
-      editSend: document.getElementById("edit-send"),
+      editSave: document.getElementById("edit-save"),
     };
 
     function showStatus(message, isError) {
@@ -906,7 +906,12 @@
       showStatus("Carregando...", false);
 
       try {
-        const response = await fetch(DATA_PATH, { cache: "no-store" });
+        let response = await fetch(API_BASE + "/people", { cache: "no-store" }).catch(function () {
+          return null;
+        });
+        if (!response || !response.ok) {
+          response = await fetch(DATA_PATH, { cache: "no-store" });
+        }
         if (!response.ok) {
           throw new Error("Falha HTTP: " + response.status + " " + response.statusText);
         }
@@ -1165,28 +1170,6 @@
       }).join("");
     }
 
-    function updateEditMessage() {
-      const person = currentPerson();
-      const name = elements.editName.value.trim();
-      const tag = elements.editTag.value.trim();
-      const games = Array.from(state.editGames).concat(state.editCustomGames);
-      let message = "Oi, Pablo! Pode atualizar meu cadastro no Online Gamers do TL?";
-      if (name) {
-        message += " Pode me chamar de " + name + ".";
-      }
-      if (tag) {
-        message += " Minha tag: " + tag + ".";
-      }
-      message += games.length
-        ? " Jogos que quero jogar: " + games.join(", ") + "."
-        : " Não quero nenhum jogo na minha lista por enquanto.";
-      if (person && person.numeroNormalizado) {
-        message += " Número: " + person.numeroNormalizado;
-      }
-      elements.editText.value = message;
-      elements.editSend.href = "https://wa.me/" + joinNumber() + "?text=" + encodeURIComponent(message);
-    }
-
     function addEditCustomGame() {
       const game = elements.editOtherGames.value.trim();
       if (!game) {
@@ -1201,7 +1184,42 @@
       }
       elements.editOtherGames.value = "";
       elements.editOtherGames.focus();
-      updateEditMessage();
+    }
+
+    async function saveEdit() {
+      const nome = elements.editName.value.trim();
+      if (!nome) {
+        elements.editStatus.textContent = "Informe como prefere ser chamado.";
+        elements.editName.focus();
+        return;
+      }
+      elements.editSave.disabled = true;
+      elements.editSave.textContent = "Salvando...";
+      elements.editStatus.textContent = "";
+      try {
+        const response = await fetch(API_BASE + "/edit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            key: state.authenticatedKey,
+            nome: nome,
+            tag: elements.editTag.value.trim(),
+            jogos: Array.from(state.editGames).concat(state.editCustomGames),
+          }),
+        });
+        if (!response.ok) {
+          throw new Error("Falha HTTP: " + response.status);
+        }
+        state.allPeople = sanitizePeople(await response.json());
+        renderJoinGames();
+        render();
+        elements.editDialog.close();
+      } catch (error) {
+        elements.editStatus.textContent = "Não foi possível salvar. Tente de novo.";
+      } finally {
+        elements.editSave.disabled = false;
+        elements.editSave.textContent = "Salvar";
+      }
     }
 
     function openEdit() {
@@ -1209,6 +1227,7 @@
       if (!person) {
         return;
       }
+      elements.editStatus.textContent = "";
       elements.editName.value = person.nome;
       elements.editTag.value = person.tag || "";
       state.editGames = new Set(person.jogos);
@@ -1216,7 +1235,6 @@
       elements.editOtherGames.value = "";
       renderEditGames();
       renderEditCustomGames();
-      updateEditMessage();
       elements.editDialog.showModal();
       elements.editName.focus();
     }
@@ -1315,8 +1333,6 @@
           elements.joinDialog.close();
         }
       });
-      elements.editName.addEventListener("input", updateEditMessage);
-      elements.editTag.addEventListener("input", updateEditMessage);
       elements.editGames.addEventListener("click", function (event) {
         const chip = event.target.closest ? event.target.closest("[data-edit-game]") : null;
         if (!chip) {
@@ -1329,8 +1345,7 @@
           state.editGames.add(game);
         }
         renderEditGames();
-        updateEditMessage();
-      });
+        });
       elements.editAddGame.addEventListener("click", addEditCustomGame);
       elements.editOtherGames.addEventListener("keydown", function (event) {
         if (event.key === "Enter") {
@@ -1345,14 +1360,11 @@
         }
         state.editCustomGames.splice(Number(chip.dataset.editCustomGame), 1);
         renderEditCustomGames();
-        updateEditMessage();
-      });
+        });
       elements.editCancel.addEventListener("click", function () {
         elements.editDialog.close();
       });
-      elements.editSend.addEventListener("click", function () {
-        elements.editDialog.close();
-      });
+      elements.editSave.addEventListener("click", saveEdit);
       elements.editDialog.addEventListener("click", function (event) {
         if (event.target === elements.editDialog) {
           elements.editDialog.close();
