@@ -96,13 +96,6 @@
       text-align: center;
     }
 
-    .auth-actions {
-      margin-top: 10px;
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 10px;
-    }
-
     .auth-help {
       color: var(--muted);
       margin: 8px 0 0;
@@ -415,6 +408,10 @@
     .key-drop {
       margin-top: 14px;
       padding: 22px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
       border: 1.5px dashed #5b4aa5;
       border-radius: 14px;
       background: rgba(124, 92, 255, 0.08);
@@ -430,7 +427,18 @@
     }
 
     .key-drop .btn {
-      margin-top: 12px;
+      display: inline-block;
+    }
+
+    .key-pending {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border: 1px solid rgba(255, 193, 7, 0.55);
+      border-radius: 12px;
+      background: rgba(255, 193, 7, 0.12);
+      color: #ffe9a8;
+      font-size: 0.95rem;
+      text-align: left;
     }
 
     .btn-primary {
@@ -492,12 +500,15 @@
       <h2>Entrar</h2>
       <p class="auth-help">Carregue seu arquivo de chave de acesso.</p>
       <div id="key-drop" class="key-drop">
-        Arraste o arquivo da chave aqui
-        <br />
+        <span>Arraste o arquivo da chave aqui</span>
         <label class="btn" for="key-file">Carregar chave</label>
         <input id="key-file" type="file" hidden />
       </div>
       <p id="auth-status" class="status"></p>
+      <div id="key-pending" class="key-pending hidden" role="alert">
+        <strong>Sua chave ainda não foi liberada.</strong>
+        Ela já está salva neste navegador e o acesso abre automaticamente quando seu cadastro for atualizado.
+      </div>
       <div class="join-box">
         <h3 class="join-title">Não consegue entrar?</h3>
         <p class="join-help">Selecione os jogos que você quer jogar e envie uma mensagem para o Pablo.</p>
@@ -518,7 +529,7 @@
     </section>
 
     <section id="results" class="grid"></section>
-    <footer class="version">v1.5.0</footer>
+    <footer class="version">v1.5.1</footer>
   </main>
 
   <dialog id="invite-dialog" class="invite">
@@ -587,6 +598,7 @@
       appPanel: document.getElementById("app-panel"),
       keyDrop: document.getElementById("key-drop"),
       keyFile: document.getElementById("key-file"),
+      keyPending: document.getElementById("key-pending"),
       inviteDialog: document.getElementById("invite-dialog"),
       inviteTitle: document.getElementById("invite-title"),
       inviteSubtitle: document.getElementById("invite-subtitle"),
@@ -613,6 +625,10 @@
     function showStatus(message, isError) {
       elements.status.textContent = message;
       elements.status.classList.toggle("error", Boolean(isError));
+    }
+
+    function setPendingWarning(visible) {
+      elements.keyPending.classList.toggle("hidden", !visible);
     }
 
     function showAuthStatus(message, isError) {
@@ -705,6 +721,7 @@
 
     function clearAuth() {
       state.authenticatedKey = null;
+      setPendingWarning(false);
       localStorage.removeItem(AUTH_KEY_KEY);
       applyAccessState();
       showAuthStatus("Acesso bloqueado. Carregue sua chave.", false);
@@ -723,11 +740,13 @@
       localStorage.setItem(AUTH_KEY_KEY, key);
       if (!isValidKey(key)) {
         state.authenticatedKey = null;
+        setPendingWarning(true);
         applyAccessState();
         showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
         return false;
       }
       state.authenticatedKey = key;
+      setPendingWarning(false);
       showAuthStatus("Acesso liberado.", false);
       applyAccessState();
       render();
@@ -763,6 +782,7 @@
           showAuthStatus("Chave salva inválida. Carregue sua chave.", true);
         } else if (state.authenticatedKey && !isValidKey(state.authenticatedKey)) {
           state.authenticatedKey = null;
+          setPendingWarning(true);
           applyAccessState();
           showAuthStatus("Chave salva. Acesso liberado quando seu cadastro for atualizado.", false);
         } else if (isAuthenticated()) {
