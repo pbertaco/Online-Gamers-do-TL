@@ -1,0 +1,199 @@
+[
+  {
+    "nome": "Pablo",
+    "tag": "Pablo II Loopador Porfissional (@pbertaco)",
+    "numero": "+55 51 99757-2814",
+    "active": true,
+    "jogos": [
+      "Guild of Hunters",
+      "Helldivers 2",
+      "Baldur's Gate 3",
+      "Dead by Daylight",
+      "Battlefield 6",
+      "Board Game Arena",
+      "Project Zomboid",
+      "No Man's Sky",
+      "ARC Raiders"
+    ]
+  },
+  {
+    "nome": "Carmelina",
+    "tag": null,
+    "numero": "+55 51 9816-0224",
+    "active": false,
+    "jogos": [
+      "Guild of Hunters",
+      "Chrono Trigger",
+      "Baldur's Gate 3",
+      "Catan",
+      "Board Game Arena",
+      "Codenames",
+      "Mario Kart",
+      "Green Hell",
+      "Clanfolk"
+    ]
+  },
+  {
+    "nome": "Bruno B",
+    "tag": "~Bruno B",
+    "numero": "+55 11 97792-2994",
+    "active": false,
+    "jogos": [
+      "Baldur's Gate 3",
+      "Dead by Daylight",
+      "Helldivers 2",
+      "Cyberpunk 2077",
+      "Persona 5",
+      "Hollow Knight: Silksong",
+      "Tabletop RPG"
+    ]
+  },
+  {
+    "nome": "Selena",
+    "tag": null,
+    "numero": "+55 51 9320-9177",
+    "active": false,
+    "jogos": [
+      "Dead by Daylight",
+      "Baldur's Gate 3",
+      "Board Game Arena",
+      "Mario Kart",
+      "Codenames",
+      "Ghost of Yotei",
+      "The Sims",
+      "Hollow Knight: Silksong",
+      "Raft"
+    ]
+  },
+  {
+    "nome": "Eduardo (Dudu)",
+    "tag": null,
+    "numero": "+55 51 9933-6004",
+    "active": false,
+    "jogos": [
+      "Board Game Arena",
+      "Catan",
+      "Just Volleyball",
+      "Dispatch"
+    ]
+  },
+  {
+    "nome": "Daniel",
+    "tag": null,
+    "numero": "+55 51 9791-3001",
+    "active": false,
+    "jogos": [
+      "Catan",
+      "Zelda"
+    ]
+  },
+  {
+    "nome": "Lucas",
+    "tag": "~Lucas",
+    "numero": "+55 55 9940-3371",
+    "active": false,
+    "jogos": [
+      "Pokémon HeartGold",
+      "Chrono Trigger",
+      "Baldur's Gate 3",
+      "Catan",
+      "Just Volleyball",
+      "Street Fighter III: 3rd Strike",
+      "Return of the Obra Dinn",
+      "Outer Wilds",
+      "Doom Eternal"
+    ]
+  },
+  {
+    "nome": "Gabriel Ternes Advogado",
+    "tag": "~Gabriel Ternes Advogado",
+    "numero": "+55 55 9998-5987",
+    "active": false,
+    "jogos": [
+      "Baldur's Gate 3",
+      "Project Zomboid",
+      "Catan"
+    ]
+  },
+  {
+    "nome": "🤔",
+    "tag": "~🤔",
+    "numero": "+55 51 9696-8497",
+    "active": false,
+    "jogos": [
+      "Battlefield 6"
+    ]
+  },
+  {
+    "nome": "Mauricio Kur",
+    "tag": "~Mauricio Kur",
+    "numero": "+55 51 8047-4839",
+    "active": false,
+    "jogos": [
+      "Tabletop RPG"
+    ]
+  },
+  {
+    "nome": "Douglas Roldão",
+    "tag": null,
+    "numero": "+55 51 8102-7630",
+    "active": false,
+    "jogos": [
+      "Chrono Trigger",
+      "Path of Exile"
+    ]
+  },
+  {
+    "nome": "Pablo Ortiz Estrázulas",
+    "tag": "~Pablo Ortiz Estrázulas",
+    "numero": "+55 51 9338-3260",
+    "active": false,
+    "jogos": [
+      "Project Zomboid",
+      "Baldur's Gate 3",
+      "Dead by Daylight",
+      "Helldivers 2",
+      "Tabletop RPG"
+    ]
+  },
+  {
+    "nome": "Marcelo Silveira",
+    "tag": "~Marcelo Silveira",
+    "numero": "+55 51 9855-6337",
+    "active": false,
+    "jogos": [
+      "Helldivers 2"
+    ]
+  },
+  {
+    "nome": "Luiz Felipe Theodorico",
+    "tag": "~Luiz Felipe Theodorico",
+    "numero": "+55 55 9138-7007",
+    "active": false,
+    "jogos": [
+      "ARC Raiders"
+    ]
+  },
+  {
+    "nome": "Cadu Duarte",
+    "tag": "~Cadu Duarte",
+    "numero": "+55 37 9834-5646",
+    "active": false,
+    "jogos": [
+      "Raft",
+      "Minecraft",
+      "Paladins",
+      "Counter-Strike: Global Offensive",
+      "Marvel Rivals"
+    ]
+  },
+  {
+    "nome": "Marcio Daniel",
+    "tag": "~Marcio Daniel",
+    "numero": "+55 51 9651-4041",
+    "active": false,
+    "jogos": [
+      "Persona 2"
+    ]
+  }
+]

@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Online Gamers do TL</title>
+  <style>
+    :root {
+      --bg: #0e0a1f;
+      --surface: #1a1433;
+      --surface-2: #231b45;
+      --text: #f6f1ff;
+      --muted: #baa9e6;
+      --accent: #ff4fd8;
+      --accent-2: #7f7bff;
+      --ok: #36e6c6;
+      --danger: #ff6b95;
+      --border: #3b2f6d;
+      --shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Poppins", "Inter", sans-serif;
+      background: radial-gradient(circle at 20% 0%, #2f1e62 0%, var(--bg) 40%),
+        radial-gradient(circle at 80% 10%, #34123a 0%, transparent 35%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 28px 16px 40px;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.8rem;
+      letter-spacing: 0.4px;
+      text-shadow: 0 0 12px rgba(255, 79, 216, 0.3);
+    }
+
+    .tagline {
+      margin: 6px 0 0;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .btn {
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, var(--surface-2), #30265d);
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+    }
+
+    .btn:hover {
+      border-color: #9c7dff;
+      filter: brightness(1.08);
+    }
+
+    .panel {
+      background: rgba(26, 20, 51, 0.9);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .auth-box {
+      max-width: 520px;
+      margin: 0 auto 14px;
+      text-align: center;
+    }
+
+    .auth-actions {
+      margin-top: 10px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+    }
+
+    .auth-whatsapp {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .auth-help {
+      color: var(--muted);
+      margin: 8px 0 0;
+      font-size: 0.9rem;
+    }
+
+    .country-code-custom {
+      display: none;
+    }
+
+    .country-code-custom.show {
+      display: block;
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 180px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    select,
+    input[type="text"] {
+      width: 100%;
+      border: 1px solid #5b4aa5;
+      background: #100d22;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 10px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(255, 79, 216, 0.22);
+    }
+
+    .stats {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 8px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      background: linear-gradient(160deg, rgba(47, 29, 89, 0.9), rgba(32, 24, 64, 0.9));
+      box-shadow: var(--shadow);
+    }
+
+    .name {
+      margin: 0;
+      font-size: 1.08rem;
+    }
+
+    .number {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .games {
+      margin: 10px 0 0;
+      padding: 0;
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .chip {
+      border: 1px solid #7e67cc;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 0.82rem;
+      background: rgba(127, 123, 255, 0.18);
+    }
+
+    .status {
+      margin: 10px 0 0;
+      font-size: 0.92rem;
+      color: var(--ok);
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 20px 10px;
+      border: 1px dashed #6f5eb0;
+      border-radius: 12px;
+      background: rgba(35, 27, 69, 0.7);
+    }
+
+    dialog {
+      border: 1px solid #6f5eb0;
+      border-radius: 14px;
+      background: #130f29;
+      color: var(--text);
+      width: min(680px, calc(100vw - 24px));
+      padding: 0;
+      box-shadow: var(--shadow);
+    }
+
+    dialog::backdrop {
+      background: rgba(2, 1, 8, 0.7);
+    }
+
+    .dialog-body {
+      padding: 18px;
+    }
+
+    .dialog-title {
+      margin: 0 0 14px;
+      font-size: 1.15rem;
+    }
+
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .help {
+      color: var(--muted);
+      font-size: 0.85rem;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+
+    @media (max-width: 760px) {
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .auth-actions {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header class="header">
+      <div>
+        <h1>Online Gamers do TL</h1>
+        <p class="tagline">Lista de pessoas e jogos com filtro rápido.</p>
+      </div>
+      <div class="top-actions">
+        <button id="open-settings" class="btn hidden" type="button">Configurações</button>
+        <button id="logout" class="btn hidden" type="button">Sair</button>
+      </div>
+    </header>
+
+    <section id="auth-panel" class="panel auth-box">
+      <h2>Entrar</h2>
+      <p class="auth-help">Cole sua chave de acesso.</p>
+      <div class="auth-actions">
+        <input id="key-input" type="text" placeholder="Chave de acesso" autocomplete="off" />
+        <button id="login" class="btn" type="button">Entrar</button>
+      </div>
+      <p id="auth-status" class="status"></p>
+    </section>
+
+    <section id="app-panel" class="panel hidden">
+      <div class="filters">
+        <select id="filter-type" aria-label="Tipo de filtro">
+          <option value="person">Filtrar por pessoa</option>
+          <option value="game">Filtrar por jogo</option>
+        </select>
+        <input id="filter-input" type="text" placeholder="Digite para filtrar..." autocomplete="off" />
+        <button id="reload" class="btn" type="button">Recarregar JSON</button>
+      </div>
+      <div id="stats" class="stats"></div>
+      <p id="status" class="status"></p>
+    </section>
+
+    <section id="results" class="grid"></section>
+  </main>
+
+  <dialog id="settings-dialog">
+    <div class="dialog-body">
+      <h2 class="dialog-title">Configurações</h2>
+      <label for="json-path-input">URL ou caminho do JSON</label>
+      <input id="json-path-input" type="text" placeholder="./jogos_interesse.json" />
+      <p class="help">
+        Exemplo: <code>./jogos_interesse.json</code> ou URL externa.
+        Para URL externa, o servidor precisa liberar CORS.
+      </p>
+      <div class="dialog-actions">
+        <button id="cancel-settings" class="btn" type="button">Cancelar</button>
+        <button id="save-settings" class="btn" type="button">Salvar e carregar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    const STORAGE_KEY = "onlineGamers.jsonPath";
+    const AUTH_KEY_KEY = "onlineGamers.accessKey";
+    const DEFAULT_JSON_PATH = "./jogos_interesse.json";
+
+    const state = {
+      sourcePath: DEFAULT_JSON_PATH,
+      allPeople: [],
+      authenticatedKey: null,
+    };
+
+    const elements = {
+      status: document.getElementById("status"),
+      authStatus: document.getElementById("auth-status"),
+      stats: document.getElementById("stats"),
+      results: document.getElementById("results"),
+      filterType: document.getElementById("filter-type"),
+      filterInput: document.getElementById("filter-input"),
+      reload: document.getElementById("reload"),
+      openSettings: document.getElementById("open-settings"),
+      logout: document.getElementById("logout"),
+      authPanel: document.getElementById("auth-panel"),
+      appPanel: document.getElementById("app-panel"),
+      keyInput: document.getElementById("key-input"),
+      settingsDialog: document.getElementById("settings-dialog"),
+      jsonPathInput: document.getElementById("json-path-input"),
+      cancelSettings: document.getElementById("cancel-settings"),
+      saveSettings: document.getElementById("save-settings"),
+    };
+
+    function showStatus(message, isError) {
+      elements.status.textContent = message;
+      elements.status.classList.toggle("error", Boolean(isError));
+    }
+
+    function showAuthStatus(message, isError) {
+      elements.authStatus.textContent = message;
+      elements.authStatus.classList.toggle("error", Boolean(isError));
+    }
+
+    function normalizePhone(phone) {
+      if (typeof phone !== "string") {
+        return "";
+      }
+      return phone.replace(/\D/g, "");
+    }
+
+    function keyForPhone(phoneDigits) {
+      return btoa(phoneDigits).split("").reverse().join("");
+    }
+
+    function isValidKey(key) {
+      return state.allPeople.some(function (person) {
+        return person.numeroNormalizado && keyForPhone(person.numeroNormalizado) === key;
+      });
+    }
+
+    function sanitizePeople(rawData) {
+      if (!Array.isArray(rawData)) {
+        throw new Error("Formato inválido: JSON precisa ser uma lista.");
+      }
+
+      return rawData.map(function (item, index) {
+        const name = item && typeof item.nome === "string" && item.nome.trim() ? item.nome.trim() : "Pessoa sem nome";
+        const number = item && typeof item.numero === "string" && item.numero.trim() ? item.numero.trim() : null;
+        const games = item && Array.isArray(item.jogos)
+          ? item.jogos.filter(function (game) {
+              return typeof game === "string" && game.trim();
+            }).map(function (game) {
+              return game.trim();
+            })
+          : [];
+
+        return {
+          id: index + 1,
+          active: Boolean(item && item.active === true),
+          nome: name,
+          numero: number || "Número não informado",
+          numeroOriginal: number,
+          numeroNormalizado: number ? normalizePhone(number) : "",
+          jogos: games,
+        };
+      });
+    }
+
+    function isAuthenticated() {
+      return Boolean(state.authenticatedKey);
+    }
+
+
+    function applyAccessState() {
+      const unlocked = isAuthenticated();
+      elements.authPanel.classList.toggle("hidden", unlocked);
+      elements.appPanel.classList.toggle("hidden", !unlocked);
+      elements.openSettings.classList.toggle("hidden", !unlocked);
+      elements.logout.classList.toggle("hidden", !unlocked);
+      if (!unlocked) {
+        elements.results.innerHTML = "";
+        elements.stats.textContent = "";
+      }
+    }
+
+    function clearAuth() {
+      state.authenticatedKey = null;
+      localStorage.removeItem(AUTH_KEY_KEY);
+      applyAccessState();
+      showAuthStatus("Acesso bloqueado. Informe sua chave.", false);
+    }
+
+    function tryLogin(keyOverride) {
+      const key = (typeof keyOverride === "string" ? keyOverride : elements.keyInput.value).trim();
+      if (!key) {
+        showAuthStatus("Informe sua chave de acesso.", true);
+        return false;
+      }
+      if (!isValidKey(key)) {
+        showAuthStatus("Chave inválida.", true);
+        return false;
+      }
+      state.authenticatedKey = key;
+      localStorage.setItem(AUTH_KEY_KEY, key);
+      elements.keyInput.value = "";
+      showAuthStatus("Acesso liberado.", false);
+      applyAccessState();
+      render();
+      return true;
+    }
+
+    async function loadData() {
+      const path = state.sourcePath || DEFAULT_JSON_PATH;
+      showStatus("Carregando dados...", false);
+
+      try {
+        const response = await fetch(path, { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("Falha HTTP: " + response.status + " " + response.statusText);
+        }
+
+        const data = await response.json();
+        state.allPeople = sanitizePeople(data);
+        showStatus("Dados carregados: " + state.allPeople.length + " pessoas.", false);
+        const urlKey = new URLSearchParams(window.location.search).get("key");
+        if (urlKey) {
+          tryLogin(urlKey);
+        } else if (state.authenticatedKey && !isValidKey(state.authenticatedKey)) {
+          clearAuth();
+          showAuthStatus("Chave salva inválida. Informe sua chave.", true);
+        } else if (isAuthenticated()) {
+          applyAccessState();
+          render();
+        }
+      } catch (error) {
+        state.allPeople = [];
+        if (isAuthenticated()) {
+          render();
+        }
+        const message = error instanceof Error ? error.message : "Erro desconhecido ao carregar JSON.";
+        showStatus("Erro ao carregar JSON (" + path + "): " + message, true);
+      }
+    }
+
+    function filterPeople() {
+      const term = elements.filterInput.value.trim().toLowerCase();
+      const type = elements.filterType.value;
+
+      const activePeople = state.allPeople.filter(function (person) {
+        return person.active;
+      });
+
+      if (!term) {
+        return activePeople.slice();
+      }
+
+      return activePeople.filter(function (person) {
+        if (type === "person") {
+          return person.nome.toLowerCase().includes(term);
+        }
+
+        if (type === "game") {
+          return person.jogos.some(function (game) {
+            return game.toLowerCase().includes(term);
+          });
+        }
+
+        return true;
+      });
+    }
+
+    function createGameChips(games) {
+      if (!games.length) {
+        return '<li class="chip">Sem jogos informados</li>';
+      }
+
+      return games
+        .map(function (game) {
+          return '<li class="chip">' + escapeHtml(game) + "</li>";
+        })
+        .join("");
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function render() {
+      if (!isAuthenticated()) {
+        elements.results.innerHTML = "";
+        elements.stats.textContent = "";
+        return;
+      }
+
+      const filtered = filterPeople();
+      const activeTotal = state.allPeople.filter(function (person) {
+        return person.active;
+      }).length;
+      elements.stats.textContent = "Origem: " + state.sourcePath + " | Exibindo " + filtered.length + " de " + activeTotal + " pessoas ativas";
+
+      if (!filtered.length) {
+        elements.results.innerHTML = '<div class="empty">Nenhum resultado para esse filtro.</div>';
+        return;
+      }
+
+      elements.results.innerHTML = filtered
+        .map(function (person) {
+          return [
+            '<article class="card">',
+            '<h3 class="name">' + escapeHtml(person.nome) + "</h3>",
+            '<p class="number">' + escapeHtml(person.numero) + "</p>",
+            '<ul class="games">' + createGameChips(person.jogos) + "</ul>",
+            "</article>",
+          ].join("");
+        })
+        .join("");
+    }
+
+    function openSettings() {
+      elements.jsonPathInput.value = state.sourcePath;
+      elements.settingsDialog.showModal();
+    }
+
+    function closeSettings() {
+      elements.settingsDialog.close();
+    }
+
+    function saveSettings() {
+      const value = elements.jsonPathInput.value.trim();
+      state.sourcePath = value || DEFAULT_JSON_PATH;
+      localStorage.setItem(STORAGE_KEY, state.sourcePath);
+      closeSettings();
+      loadData();
+    }
+
+    function wireEvents() {
+      elements.filterInput.addEventListener("input", render);
+      elements.filterType.addEventListener("change", render);
+      elements.reload.addEventListener("click", loadData);
+      elements.openSettings.addEventListener("click", openSettings);
+      elements.logout.addEventListener("click", clearAuth);
+      elements.login.addEventListener("click", function () {
+        tryLogin();
+      });
+      elements.keyInput.addEventListener("keydown", function (event) {
+        if (event.key === "Enter") {
+          event.preventDefault();
+          tryLogin();
+        }
+      });
+      elements.cancelSettings.addEventListener("click", closeSettings);
+      elements.saveSettings.addEventListener("click", saveSettings);
+      elements.settingsDialog.addEventListener("cancel", function (event) {
+        event.preventDefault();
+        closeSettings();
+      });
+    }
+
+    function bootstrap() {
+      const savedPath = localStorage.getItem(STORAGE_KEY);
+      const savedAccessKey = localStorage.getItem(AUTH_KEY_KEY);
+      if (savedPath && savedPath.trim()) {
+        state.sourcePath = savedPath.trim();
+      }
+      if (savedAccessKey && savedAccessKey.trim()) {
+        state.authenticatedKey = savedAccessKey.trim();
+      }
+      wireEvents();
+      applyAccessState();
+      showAuthStatus("Acesso bloqueado. Informe sua chave.", false);
+      loadData();
+    }
+
+    bootstrap();
+  </script>
+</body>
+</html>
